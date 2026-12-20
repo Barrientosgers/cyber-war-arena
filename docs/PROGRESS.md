@@ -4,7 +4,7 @@
 
 - [x] Phase 0: Project setup
 - [x] Phase 1: Simulation core (awaiting approval)
-- [ ] Phase 2: Balance and determinism (balance runner done; WAITING for approval of balance numbers)
+- [x] Phase 2: Balance and determinism (option B approved and applied; awaiting phase approval)
 - [ ] Phase 3: Renderer
 - [ ] Phase 4: UI panels
 - [ ] Phase 5: Broadcast polish
@@ -53,7 +53,9 @@
 - **B: defender.cooldownBase 1.5 -> 3.5 and resolve.defenseDecay 0.993 -> 0.985: 6/6 on all four seeds** (mean 34-36 s, p90 ~60 s, no match over 180 s).
 - C: cooldownBase 3 + decay .98: 6/6, 5/6, 5/6, 6/6.
 
-Numbers are NOT changed yet. Recommendation: B.
+**Decision (2026-12-19): option B approved and applied.** `defender.cooldownBase` 1.5 -> 3.5 and `resolve.defenseDecay` 0.993 -> 0.985 (both commented in `config.ts`).
+
+**Result after the change** (base seed 1000, 301 matches): 6/6 checks pass. Mean 35.1 s, median 31.3 s, p90 58.7 s, longest 132 s, none over 180 s. Wins 33.6 / 33.6 / 32.9%. Doctrines: Blitz 32.0%, Stealth 28.5%, Fortress 22.5%, Hunter 33.7%. Exfil 275 / ransomware 26. Alliances in 43/43 seasons. Seeds 5000, 9000, 20000 also pass 6/6 (longest match 174 s, 130 s, 175 s). The balance test now runs the full 43-season check inside `npm run check`.
 
 ## Spec differences to resolve (prototype vs BUILD_PROMPT)
 

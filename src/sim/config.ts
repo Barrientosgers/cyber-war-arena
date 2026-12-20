@@ -114,7 +114,8 @@ export const CONFIG = {
     newVersionBeliefFactor: 0.5,
     newVersionMinWeight: 1.6,
     /** After every resolve each defense decays by this factor (min defenseFloor). */
-    defenseDecay: 0.993,
+    // Prototype/B6.6 value was 0.993; changed to 0.985 in Phase 2 (approved).
+    defenseDecay: 0.985,
     defenseFloor: 0.02,
     /** Attack cooldown after resolving: (min + random * span) / doctrine attack speed. */
     cooldownMin: 0.4,
@@ -171,8 +172,9 @@ export const CONFIG = {
 
   // ---- The defender (B6.9) ----------------------------------------------------------------
   defender: {
-    /** Cooldown = (base + random) / doctrine defense speed. */
-    cooldownBase: 1.5,
+    /** Cooldown = (base + random) / doctrine defense speed.
+     *  Prototype/B6.9 value was 1.5; changed to 3.5 in Phase 2 (approved) so matches end in 30-50 s. */
+    cooldownBase: 3.5,
     /** Threat (sum of node values an enemy holds) at which emergency mode starts. */
     emergencyThreat: 5,
     emergencyRotate: 2.5,

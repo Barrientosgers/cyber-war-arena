@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { CONFIG } from '../../src/sim/config';
 import { resolveAttack } from '../../src/sim/resolve';
 import { makeCtx, packet, types } from './helpers';
+
+const DECAY = CONFIG.resolve.defenseDecay;
 
 // Dice order inside resolveAttack: [attack cooldown, success roll, caught roll, ...extra chances].
 // 0 = "yes, the chance happens", 0.999 = "no".
@@ -110,7 +113,7 @@ describe('resolveAttack', () => {
     const { ctx, ember, events } = makeCtx(SUCCESS_NOT_CAUGHT);
     ember.def.spray = 0.5;
     resolveAttack(ctx, packet('aurora', 'ember', 'evade', 'mail'));
-    expect(ember.def.spray).toBeCloseTo(0.5 * 0.72 * 0.993); // blinded, then the normal decay
+    expect(ember.def.spray).toBeCloseTo(0.5 * 0.72 * DECAY); // blinded, then the normal decay
     expect(types(events)).toContain('evasion');
   });
 
@@ -127,7 +130,7 @@ describe('resolveAttack', () => {
     ember.def.phish = 0.8;
     resolveAttack(ctx, packet('aurora', 'ember', 'phish', 'mail'));
     expect(aurora.ver.phish).toBe(2);
-    expect(ember.def.phish).toBeCloseTo(0.4 * 0.993);
+    expect(ember.def.phish).toBeCloseTo(0.4 * DECAY);
     expect(aurora.w.phish).toBeGreaterThanOrEqual(1.6);
     expect(types(events)).toContain('newVersion');
   });
@@ -174,6 +177,6 @@ describe('resolveAttack', () => {
     ember.def.pth = 0.5;
     resolveAttack(ctx, packet('aurora', 'ember', 'phish', 'mail'));
     expect(aurora.w.spray).toBe(20);
-    expect(ember.def.pth).toBeCloseTo(0.5 * 0.993);
+    expect(ember.def.pth).toBeCloseTo(0.5 * DECAY);
   });
 });

@@ -21,6 +21,12 @@ describe('balance runner', () => {
     expect(evaluate(runBalance(options))).toHaveLength(6);
   });
 
-  // Enabled once the balance numbers are approved (see docs/PROGRESS.md, Phase 2).
-  it.todo('all balance checks pass on a reduced run (the full 300-match run is `npm run balance`)');
+  // The same run as `npm run balance` (43 seasons, ~300 matches). It is deterministic and fast,
+  // so it is safe to run on every `npm run check`.
+  it('all balance checks pass on the full 300-match run', () => {
+    const stats = runBalance({ baseSeed: 1000, seasons: 43, flagSeconds: 180, abortSeconds: 1000 });
+    const failed = evaluate(stats).filter((c) => !c.pass);
+    expect(failed.map((c) => `${c.name}: ${c.value}`)).toEqual([]);
+    expect(stats.matches).toBeGreaterThanOrEqual(300);
+  });
 });
