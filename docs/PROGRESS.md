@@ -4,7 +4,7 @@
 
 - [x] Phase 0: Project setup
 - [x] Phase 1: Simulation core (awaiting approval)
-- [ ] Phase 2: Balance and determinism
+- [ ] Phase 2: Balance and determinism (balance runner done; WAITING for approval of balance numbers)
 - [ ] Phase 3: Renderer
 - [ ] Phase 4: UI panels
 - [ ] Phase 5: Broadcast polish
@@ -27,6 +27,33 @@
 - Slow motion, camera, particles, rings, banners and the timeline are renderer concerns (Phase 3). The sim holds the 6.5 s post-win "intermission" as a fixed sim-time period.
 - Sample log: `docs/media/sample-match-seed6.txt` (`npm run selfplay -- 6`).
 - Measured on 100 seeds, first match only (Phase 2 will do the real balance run): median 37.7 s, mean 47.2 s, p90 101 s, 2 of 100 matches > 300 s; wins split 32/33/33; exfil 94, ransomware only 4.
+
+## Phase 2: balance findings (2026-12-19)
+
+`npm run balance` = 43 seasons / ~290-300 matches, Rookie agents, base seed 1000. Current numbers: **4/6 checks pass**.
+
+| Check                          | Rule    | Result                                                 |
+| ------------------------------ | ------- | ------------------------------------------------------ |
+| Average match length           | 30-50 s | FAIL: 122 s (median 65 s, p90 282 s)                   |
+| No match over 180 s            | 0       | FAIL: 56 matches; 3 never finished (aborted at 1000 s) |
+| No nation wins > 45%           |         | pass: 35.1%                                            |
+| Every doctrine >= 12%          |         | pass: Blitz 21.4% lowest                               |
+| Both win types                 |         | pass: 269 exfil / 22 ransomware                        |
+| Alliances in >= 20% of seasons |         | pass: 97.7%                                            |
+
+**Fidelity check:** I ran the prototype's own simulation code headless (patched copy in the scratchpad, original untouched, same seeding). It gives mean 130 s, median 66 s, p90 286 s, 49 matches over 180 s, 7 stuck, ransomware 15/281. So the port is faithful; the spec's "35-45 s" pace does not hold for the prototype once learning carries over between matches (mean by match number: 69, 98, 77, 137, 121, 122, 148).
+
+**Why:** defenses accumulate (catches +0.08, patching +0.035, decay only x0.993) faster than attackers can break in, so later matches stall.
+
+**Single-lever sweep** (mean length / matches over 180 s): defenseDecay .98 -> 92 s / 28; caughtDefenseGain .04 -> 100 / 43; patch gains halved -> 98 / 42; hunt base .15 -> 76 / 19; faster attacks -> 57 / 14; **defender cooldownBase 3 -> 46 s / 4; 4 -> 36 s / 0**.
+
+**Candidates tested over 4 base seeds (1000, 5000, 9000, 20000), 43 seasons each:**
+
+- A: defender.cooldownBase 1.5 -> 4 (one number): 6/6, 5/6, 6/6, 5/6 (max matches over 180 s: 4).
+- **B: defender.cooldownBase 1.5 -> 3.5 and resolve.defenseDecay 0.993 -> 0.985: 6/6 on all four seeds** (mean 34-36 s, p90 ~60 s, no match over 180 s).
+- C: cooldownBase 3 + decay .98: 6/6, 5/6, 5/6, 6/6.
+
+Numbers are NOT changed yet. Recommendation: B.
 
 ## Spec differences to resolve (prototype vs BUILD_PROMPT)
 
