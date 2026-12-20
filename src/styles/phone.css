@@ -3,6 +3,7 @@
   .sb {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
+    min-height: 144px;
   }
   .tm {
     padding: 8px;

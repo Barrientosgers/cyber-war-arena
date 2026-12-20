@@ -48,6 +48,15 @@ header {
 #stage {
   display: block;
   width: 100%;
+  /* Reserve the height before the script runs, with the same formula as render/layout.ts
+     (stage width = page width up to 1240, minus 32 px padding and 2 px border). This stops the
+     page from jumping when the canvas is sized. */
+  height: clamp(540px, calc((min(100vw, 1240px) - 34px) * 0.5), 640px);
+}
+@media (max-width: 673px) {
+  #stage {
+    height: clamp(540px, calc((100vw - 34px) * 1.55), 640px);
+  }
 }
 #timeline {
   display: block;

@@ -3,8 +3,11 @@
 /* Scoreboard */
 .sb {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr)); /* always one row: three nations */
   gap: 10px;
+  /* Reserve the space the cards take once the script builds them (measured), so the page below
+     does not jump while loading. */
+  min-height: 171px;
 }
 .tm {
   background: var(--panel);

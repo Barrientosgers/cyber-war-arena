@@ -146,8 +146,18 @@ export class Effects {
     ctx.fillRect(0, height / 2 - 50, width, 3);
     ctx.fillRect(0, height / 2 + 47, width, 3);
 
+    // Long titles shrink to fit narrow (phone) stages instead of being cut off at the edges.
+    const room = width - 32;
     ctx.font = `700 ${width < 500 ? 22 : 30}px "Chakra Petch", sans-serif`;
     ctx.textAlign = 'center';
+    const titleSize = fitSize(
+      ctx,
+      b.title,
+      width < 500 ? 22 : 30,
+      room,
+      (px) => `700 ${px}px "Chakra Petch", sans-serif`,
+    );
+    ctx.font = `700 ${titleSize}px "Chakra Petch", sans-serif`;
     const age = b.max - b.life;
     if (age < 0.4 && !this.reduced) {
       const jitter = (0.4 - age) * 10;
@@ -161,8 +171,23 @@ export class Effects {
     ctx.fillStyle = b.color;
     ctx.fillText(b.title, width / 2, height / 2 + 4);
     ctx.fillStyle = '#B8C3CE';
-    ctx.font = '13px Inter, sans-serif';
+    const subtitleSize = fitSize(ctx, b.subtitle, 13, room, (px) => `${px}px Inter, sans-serif`);
+    ctx.font = `${subtitleSize}px Inter, sans-serif`;
     ctx.fillText(b.subtitle, width / 2, height / 2 + 30);
     ctx.globalAlpha = 1;
   }
+}
+
+/** The largest font size (up to `size`) at which `text` fits in `room` pixels (never below 9). */
+export function fitSize(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  size: number,
+  room: number,
+  font: (px: number) => string,
+): number {
+  ctx.font = font(size);
+  const width = ctx.measureText(text).width;
+  if (width <= room) return size;
+  return Math.max(9, Math.floor((size * room) / width));
 }

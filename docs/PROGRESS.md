@@ -8,7 +8,7 @@
 - [x] Phase 3: Renderer (awaiting approval)
 - [x] Phase 4: UI panels
 - [x] Phase 5: Broadcast polish
-- [ ] Phase 6: Phone and accessibility
+- [x] Phase 6: Phone and accessibility
 - [ ] Phase 7: Reports, learning, stats, settings
 - [ ] Phase 8: Veteran agents
 - [ ] Phase 9: Ollama (stretch)
@@ -113,3 +113,15 @@
 - **Decision:** the save is written only at consistent points (not inside the `seasonWon` event, which fires halfway through the season rollover).
 - Highlights, commentary and the command channel are not saved; they refill as the war continues.
 - Tests: 106 unit, 11 e2e. Screenshots: `docs/media/phase5-*.png`.
+
+
+## Phase 6 notes: phone and accessibility
+
+- **Lighthouse (mobile, production build, run with a one-off `npx lighthouse`, nothing added to package.json):** Performance 100, Accessibility 100, Best Practices 100, SEO 100. FCP 0.9 s, LCP 0.9 s, TBT 0 ms, CLS 0.002. This measures the intro screen (what a visitor loads).
+- **First run was Performance 77**, found and fixed: (1) stage drawn at full rate behind the intro (TBT 1,040 ms) -> now about 8 fps until the war starts; (2) hexagon grid stroked per hexagon -> one path, one stroke; (3) missing favicon (404 console error) -> `public/favicon.svg`; (4) layout shift 0.42 from the canvas and scoreboard being sized by script -> their heights are reserved in CSS.
+- **Frame rate while a war runs** (headless Chromium on this Mac, 1x speed, 4 s sample): 60 fps at 360, 390, 768, 1280 and 1920 px, worst frame 17 ms, no console errors. This is a desktop-class machine; real mid-range phones are not measured.
+- **Dependency added (approved):** `@axe-core/playwright` (dev only). Tests scan the intro and a running war on desktop and phone and fail on serious or critical violations: none found.
+- **Accessibility:** the canvas is `role="img"` with a live text description (who holds which machines, alliances, winner), rebuilt only when it changes (`src/ui/stageDescription.ts`). Reduced motion now follows live changes to the system setting. Verified: keyboard focus outlines, 44 px tap targets at 360/390/768/1280/1920, no sideways scrolling.
+- **Layout fixes:** banner text shrinks to fit narrow stages (was clipped at 360 px); the scoreboard is always one row of three nations from 641 px up (it wrapped 2+1 at 768 px).
+- **Not done yet:** the "Reduced effects" toggle in Settings (Phase 7) will use the same switch as the system setting.
+- Tests: 109 unit, 21 e2e. Screenshots: `docs/media/phase6-{360,390,768,1280,1920}.png`.

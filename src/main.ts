@@ -32,6 +32,7 @@ import { Intro } from './ui/intro';
 import { renderLegend } from './ui/legend';
 import { ReplaySkip } from './ui/replaySkip';
 import { Scoreboard } from './ui/scoreboard';
+import { describeStage } from './ui/stageDescription';
 import { WarRooms } from './ui/warRooms';
 
 const MAX_STEPS_PER_FRAME = 40;
@@ -50,6 +51,9 @@ const COMPANION_EVENTS = new Set<EventType>([
 
 /** How often (real seconds) a running game is saved, besides saving at every match start. */
 const AUTOSAVE_SECONDS = 10;
+
+/** While the intro is showing the stage is drawn at a low rate (milliseconds between frames). */
+const IDLE_DRAW_MS = 120;
 
 const randomSeed = (): number => Math.floor(Math.random() * 2 ** 31);
 
@@ -83,7 +87,10 @@ async function boot(): Promise<void> {
   const sound = new Sound(engine);
   sound.setVolume(prefs.volume);
   const stage = new Stage(byId('stage'), byId('timeline'), engine);
-  stage.setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Follow the system "reduce motion" setting, including when it changes while the page is open.
+  const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  stage.setReduced(reducedQuery.matches);
+  reducedQuery.addEventListener('change', () => stage.setReduced(reducedQuery.matches));
 
   // ---- Panels -----------------------------------------------------------------------------------
   const commentary = new Commentary(
@@ -123,7 +130,14 @@ async function boot(): Promise<void> {
   });
   window.addEventListener('pagehide', persist);
 
+  const stageCanvas = byId('stage');
+  let stageText = '';
   const refreshPanels = (): void => {
+    const text = describeStage(engine.state);
+    if (text !== stageText) {
+      stageText = text;
+      stageCanvas.setAttribute('aria-label', text);
+    }
     scoreboard.update();
     warRooms.update(engine.state);
   };
@@ -213,6 +227,7 @@ async function boot(): Promise<void> {
   let last = performance.now();
   let refreshTimer = 0;
   let saveTimer = 0;
+  let lastDraw = 0;
 
   function frame(now: number): void {
     const real = Math.min(MAX_FRAME_SECONDS, (now - last) / 1000);
@@ -232,7 +247,11 @@ async function boot(): Promise<void> {
     }
     stage.advance(simSeconds);
     scoreboard.momentum.decay(simSeconds);
-    stage.draw(now / 1000);
+    // Behind the intro screen nobody can see the animation, so draw it only about 8 times a second.
+    if (started || now - lastDraw > IDLE_DRAW_MS) {
+      lastDraw = now;
+      stage.draw(now / 1000);
+    }
     replaySkip.sync(started && stage.replaying);
     championScreen.sync(engine.state.phase);
 

@@ -14,17 +14,21 @@ export function createBackground(width: number, height: number, dpr: number): HT
   const hexWidth = radius * Math.sqrt(3);
   g.strokeStyle = '#162333';
   g.lineWidth = 1;
+  // One path for the whole grid and a single stroke: far cheaper than one stroke per hexagon.
+  g.beginPath();
   for (let row = 0, y = 0; y < height + radius * 2; row++, y += radius * 1.5) {
     for (let x = row % 2 ? hexWidth / 2 : 0; x < width + hexWidth; x += hexWidth) {
-      g.beginPath();
       for (let i = 0; i < 6; i++) {
         const a = Math.PI / 6 + (i * Math.PI) / 3;
-        g.lineTo(x + radius * Math.cos(a), y + radius * Math.sin(a));
+        const px = x + radius * Math.cos(a);
+        const py = y + radius * Math.sin(a);
+        if (i === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
       }
       g.closePath();
-      g.stroke();
     }
   }
+  g.stroke();
 
   const vignette = g.createRadialGradient(
     width / 2,
