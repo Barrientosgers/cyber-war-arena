@@ -1,0 +1,17 @@
+/* Design tokens: colors and fonts shared by every stylesheet (from the v0 prototype). */
+:root {
+  color-scheme: dark;
+  --bg: #070b10;
+  --panel: #0f151c;
+  --panel2: #151d26;
+  --line: #243040;
+  --ink: #e8edf2;
+  --soft: #b8c3ce;
+  --mute: #8a97a5;
+  --red: #f87171;
+  --a: #22d3ee; /* Aurora */
+  --e: #fb923c; /* Ember */
+  --n: #a78bfa; /* Nyx */
+  --weapon: #c4b5fd; /* new-weapon purple */
+  --disp: 'Chakra Petch', system-ui, sans-serif;
+}

@@ -1,0 +1,5 @@
+dist
+node_modules
+prototype
+package-lock.json
+docs/BUILD_PROMPT.md

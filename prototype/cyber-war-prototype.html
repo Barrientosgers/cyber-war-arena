@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyber War Arena</title>
+<meta name="claude:search" content="A live, animated simulation where three AI nations attack and defend each other's computer networks, model their rivals' defenses, plan their moves, learn from every battle, invent new attack variants, form alliances and betray each other. Viewers watch it like an esports broadcast with commentators, a kill chain replay, seasons and a champion, or predict each match's winner. Dark neon war-room look; a strategy game and cybersecurity teaching tool modeled on MITRE ATT&CK.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070B10;--panel:#0F151C;--panel2:#151D26;--line:#243040;--ink:#E8EDF2;--soft:#B8C3CE;--mute:#8A97A5;--a:#22D3EE;--e:#FB923C;--n:#A78BFA;--red:#F87171;--disp:'Chakra Petch',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select{font:500 14px Inter,system-ui,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:#3A4A5C}button:focus-visible,select:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0B1118,var(--bg))}
+.hd{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;padding-top:22px;padding-bottom:18px}
+h1{font:700 clamp(32px,5vw,48px)/1.05 var(--disp);margin:0}
+h1 b{font-weight:700;background:linear-gradient(90deg,var(--a),var(--n),var(--e));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:6px 0 0;color:var(--soft);max-width:60ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<header>
+<div class="wrap hd">
+<div>
+<h1>Cyber War <b>Arena</b></h1>
+<p class="sub">Three AI nations attack and defend each other's networks, learn from every battle and build their own defenses. Pick a side, or just watch the war unfold.</p>
+</div>
+<div class="ctl">
+<button id="play" aria-label="Pause">Pause</button>
+<select id="spd" aria-label="Speed"><option value="0.6">Slow-mo</option><option value="1" selected>Live</option><option value="2">2x</option><option value="4">4x</option></select>
+<button id="snd">Sound off</button>
+<button id="reset">New season</button>
+</div>
+</div>
+</header>
+
+<style>
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;padding:14px 0 10px;font-size:14px;color:var(--soft)}
+.meta b{color:var(--ink);font-family:var(--disp);font-weight:600;font-size:16px}
+.sb{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.tm{background:var(--panel);border:1px solid var(--line);border-top:3px solid;border-radius:12px;padding:12px 14px}
+.tmh{display:flex;align-items:center;gap:10px}
+.emb{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font:700 16px var(--disp);color:#070B10;flex:none}
+.tnm{font:600 18px var(--disp)}
+.wins{margin-left:auto;font:700 30px/1 var(--disp)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--soft)}
+.ts{font-size:13px;color:var(--mute);margin-top:6px}
+.dbar{height:6px;background:var(--line);border-radius:3px;margin-top:5px;overflow:hidden}
+.dbar div{height:100%;background:var(--red);transition:width .4s}
+.pick{margin-top:10px;width:100%;min-height:38px;font-size:13px}
+.pick.on{background:var(--ink);color:#070B10;border-color:var(--ink)}
+@media(max-width:640px){.sb{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tm{padding:8px}.tmh{gap:6px;flex-wrap:wrap}.emb{width:22px;height:22px;font-size:12px;border-radius:6px}.tnm{font-size:14px}.wins{font-size:22px}.chip:nth-child(n+2){display:none}.chip{font-size:11px;padding:2px 7px}.ts{font-size:11px}.pick{min-height:36px;font-size:12px;padding:0 6px}.meta{font-size:13px}
+.ctl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}.ctl button,.ctl select{padding:0 6px;font-size:13px}.lower span:last-child{font-size:14px}.intro h2{font-size:28px}}
+</style>
+<section class="wrap">
+<div class="meta"><span><b id="mL">Season 1 · Match 1 of 7</b> · <span id="mC">00:00</span></span><span id="predTxt">Predict the winner in the first 12 seconds of each match</span></div>
+<div class="sb" id="sb"></div>
+</section>
+
+<style>
+.stage{position:relative;margin-top:12px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+#cv{display:block;width:100%}
+#tl{display:block;width:100%;height:34px;border-top:1px solid var(--line);background:#0A0F15}
+.intro{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 45%,rgba(7,11,16,.55),rgba(7,11,16,.95))}
+.intro h2{font:700 clamp(28px,4.5vw,44px)/1.05 var(--disp);margin:0 0 10px}
+.intro p{color:var(--soft);margin:0 auto 20px;max-width:46ch}
+.go{background:var(--ink);color:#070B10;border-color:var(--ink);font-weight:600;padding:0 22px}
+.lower{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;background:var(--panel);border-top:1px solid var(--line);min-height:52px}
+.tag{font:600 12px var(--disp);padding:4px 9px;border-radius:6px;flex:none;margin-top:1px;color:#070B10}
+.lower span:last-child{font-size:15px;line-height:1.45}
+</style>
+<section class="wrap">
+<div class="stage">
+<canvas id="cv" aria-label="Map of three AI nations' networks with attacks flying between them"></canvas>
+<canvas id="tl" aria-label="Timeline of this match's events"></canvas>
+<div class="lower" id="lower"><span class="tag" style="background:#3A4654;color:var(--ink)">Live</span><span style="color:var(--soft)">Three nations are scanning the internet for a way in...</span></div>
+<div class="intro" id="intro"><div>
+<h2>Three AI nations.<br>One network war.</h2>
+<p>They start knowing nothing. Every attack teaches them something. Watch them hack, defend, ally, betray and invent new weapons. All simulated: no real system is touched.</p>
+<button class="go" id="go">Start the war</button>
+<p style="margin:14px auto 0;font-size:13px">Tip: turn on sound and try 2x speed.</p>
+</div></div>
+</div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h3{font:600 17px var(--disp);margin:0 0 8px}
+.cast{display:flex;gap:10px;margin:10px 0}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--disp);flex:none}
+.cast p,.cmd p{margin:0;font-size:14px;line-height:1.45}
+.who{font-size:12px!important;color:var(--mute)}
+.cmd{display:flex;gap:9px;margin:9px 0;align-items:flex-start}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;margin-top:6px}
+</style>
+<section class="wrap grid">
+<div class="card"><h3>Commentary</h3><div id="casters"></div></div>
+<div class="card"><h3>Command channel</h3><p class="ts" style="margin:0">What each AI is thinking as it adapts</p><div id="cmd"></div></div>
+</section>
+
+<style>
+.ars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}
+.row2{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}
+.row2 span:first-child{flex:0 0 46%;color:var(--soft)}
+.bar{flex:1;height:7px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar div{height:100%;border-radius:4px}
+.lab{font-size:12px;color:var(--mute);margin:12px 0 4px}
+</style>
+<section class="wrap">
+<h3 style="font:600 22px var(--disp);margin:28px 0 0">War rooms</h3>
+<p class="ts" style="margin:4px 0 0">Each nation's doctrine, favorite weapons, and the defenses it has built from what it caught</p>
+<div class="ars" id="ars"></div>
+</section>
+
+<style>
+.hl{display:flex;gap:9px;font-size:14px;padding:7px 0;border-bottom:1px solid var(--line)}
+.hl:last-child{border-bottom:0}
+.leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px 16px;font-size:13px;color:var(--soft)}
+.leg b{color:var(--ink);font-weight:600}
+footer{margin-top:28px;border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);font-size:13px}
+</style>
+<section class="wrap grid">
+<div class="card"><h3>Season highlights</h3><div id="hls"><p class="ts" style="margin:0">Big moments will land here.</p></div></div>
+<div class="card"><h3>Hall of champions</h3><div id="champs"><p class="ts" style="margin:0">The first season champion is crowned after match 7.</p></div></div>
+</section>
+<section class="wrap card" style="margin-top:12px">
+<h3>How to read the battlefield</h3>
+<div class="leg">
+<span><b>Glowing packets</b> are attacks in flight, labeled with the technique.</span>
+<span><b>A filled machine</b> is held by the attacker of that color.</span>
+<span><b>White rings</b> show how hardened each machine is.</span>
+<span><b>Hexagons</b> are honeypots: decoys that trap attackers.</span>
+<span><b>A red cut</b> means the defender segmented its network.</span>
+<span><b>Dashed line</b> between nations is an alliance sharing threat intel.</span>
+</div>
+</section>
+<footer class="wrap">A simulation for learning and fun. Techniques are modeled on MITRE ATT&amp;CK; no real systems are attacked, and the AI agents only make moves inside this game.</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d'),tl=$('tl'),tx=tl.getContext('2d');
+let W=1200,H=560,S=1,MODE='tri';const BG=document.createElement('canvas'),LY=document.createElement('canvas');
+function resize(){const d=devicePixelRatio||1;W=cv.clientWidth;MODE=W<640?'rows':'tri';H=MODE==='rows'?Math.round(Math.max(540,Math.min(640,W*1.55))):Math.min(640,Math.max(540,W*.5));cv.style.height=H+'px';
+ S=MODE==='rows'?Math.max(.72,Math.min(1,W/480)):Math.max(.6,Math.min(1,Math.min(W,H)/560));cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);tl.width=tl.clientWidth*d;tl.height=34*d;tx.setTransform(d,0,0,d,0,0);
+ BG.width=W*d;BG.height=H*d;const b=BG.getContext('2d');b.setTransform(d,0,0,d,0,0);b.fillStyle='#070B10';b.fillRect(0,0,W,H);const r=16,hw=r*Math.sqrt(3);b.strokeStyle='#162333';b.lineWidth=1;
+ for(let row=0,y=0;y<H+r*2;row++,y+=r*1.5)for(let x=(row%2?hw/2:0);x<W+hw;x+=hw){b.beginPath();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;b.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}b.closePath();b.stroke()}
+ const vg=b.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(7,11,16,0)');vg.addColorStop(1,'rgba(3,5,8,.85)');b.fillStyle=vg;b.fillRect(0,0,W,H)}
+const ro=new ResizeObserver(resize);ro.observe(cv);resize();
+
+const TECH={
+phish:{n:'Phishing',c:'T1566',st:'entry',base:.45,how:'a fake email tricks an employee into opening a malicious attachment',det:'Email filters and staff who report suspicious messages catch this.'},
+exploit:{n:'Exploit public app',c:'T1190',st:'entry',base:.35,how:'it hits an unpatched weakness in an internet-facing app',det:'Fast patching and a web application firewall shut this down.'},
+spray:{n:'Password spraying',c:'T1110',st:'entry',base:.3,how:'it tries a few common passwords across many accounts',det:'Multi-factor authentication stops spraying cold.'},
+supply:{n:'Supply chain',c:'T1195',st:'entry',base:.3,how:'it hides inside a trusted software update the victim installs',det:'Verifying signed updates and watching vendors catches this.'},
+creds:{n:'Credential dumping',c:'T1003',st:'lat',base:.45,how:'it pulls saved passwords out of a machine\u2019s memory',det:'Defenders watch for tools touching the login process memory.'},
+pth:{n:'Pass-the-hash',c:'T1550',st:'lat',base:.4,how:'it reuses a stolen password hash to log into other machines',det:'Odd machine-to-machine logins give this away.'},
+privesc:{n:'Privilege escalation',c:'T1068',st:'lat',base:.35,how:'it turns a normal account into an administrator',det:'Least-privilege accounts and new-admin alerts catch this.'},
+evade:{n:'Defense evasion',c:'T1562',st:'util',base:.4,how:'it quietly switches off part of the victim\u2019s security monitoring',det:'Alerts when security tools stop reporting catch this.'},
+persist:{n:'Persistence',c:'T1053',st:'util',base:.5,how:'it plants a scheduled task so the attacker survives being kicked out once',det:'Auditing new scheduled tasks and startup items finds it.'},
+zeroday:{n:'Zero-day',c:'T1203',st:'special',base:.9,how:'it uses a weakness nobody knew existed, so no defense is ready',det:'Almost nothing stops a zero-day. Behavior monitoring sometimes notices the aftermath.'},
+exfil:{n:'Exfiltration',c:'T1041',st:'ex',base:.5,how:'it copies the data out, hidden in normal-looking traffic',det:'Alerts on big outbound transfers catch exfiltration.'},
+ransom:{n:'Ransomware',c:'T1486',st:'ex',base:.45,how:'it encrypts the crown jewels and demands payment',det:'Offline backups make ransomware useless: just restore.'}};
+const TK=Object.keys(TECH),ATK=TK.filter(k=>k!=='zeroday');
+const DEF={patch:{n:'Patch systems'},hunt:{n:'Threat hunt'},honeypot:{n:'Deploy honeypot'},segment:{n:'Segment network'},rotate:{n:'Rotate credentials'},backup:{n:'Make backups'}};
+const DK=Object.keys(DEF);
+const DOC={blitz:{n:'Blitz',atk:1.45,def:.7,st:1,hunt:0,say:'Hit fast, hit everywhere. Speed beats defense.'},stealth:{n:'Stealth',atk:.85,def:1,st:.55,hunt:0,say:'Move quietly. If they never see us, they never stop us.'},fortress:{n:'Fortress',atk:.8,def:1.7,st:1,hunt:.05,say:'Defense first. Let them break themselves on our walls.'},hunter:{n:'Hunter',atk:1,def:1.25,st:1,hunt:.25,say:'Assume they are already inside. Find them and throw them out.'}};
+const DOK=Object.keys(DOC);
+const NODES={mail:{n:'Mail',d:0,o:-1.8,e:1,v:1,ic:'mail'},web:{n:'Web server',d:0,o:-.6,e:1,v:1,ic:'srv'},lap1:{n:'Laptop',d:0,o:.6,e:1,v:1,ic:'lap'},lap2:{n:'Laptop',d:0,o:1.8,e:1,v:1,ic:'lap'},file:{n:'File server',d:.42,o:0,v:2,ic:'srv',lab:1},dc:{n:'Domain ctrl',d:.7,o:-.9,v:3,ic:'key',lab:1},db:{n:'Crown jewels',d:.95,o:.8,v:4,ic:'star',lab:1}};
+const NK=Object.keys(NODES),HONEY={d:.24,o:3};
+const ADJ={mail:['lap1','lap2'],web:['file'],lap1:['file','dc'],lap2:['file'],file:['dc','db'],dc:['db']};
+const ENT={mail:['phish','spray','supply'],web:['exploit','spray','supply'],lap1:['phish','spray','supply'],lap2:['phish','spray']};
+const SEASON_LEN=7;
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const wpick=(w,o)=>{const s=o.reduce((a,k)=>a+w[k],0);let r=Math.random()*s;for(const k of o){r-=w[k];if(r<=0)return k}return o[o.length-1]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let AC=null,sound=false;
+function tone(f,d,type,v,dl){if(!sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.04,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+
+function mk(name,col,ang){const o={name,col,ang,w:{},def:{},ver:{},dw:{},docW:{},doc:'blitz',wins:0,held:{},path:{},anch:new Set(),busy:false,cd:Math.random(),dcd:1+Math.random(),glitch:{},fav:null,ally:null,focus:null,focusN:0,honey:0,seg:0,backup:false,zero:false};
+ ATK.forEach(k=>{o.w[k]=k==='supply'?.5:k==='ransom'?.8:1;o.def[k]=.05;o.ver[k]=1});o.def.zeroday=0;o.ver.zeroday=1;DK.forEach(k=>o.dw[k]=1);DOK.forEach(k=>o.docW[k]=1);return o}
+let NS,season,match,clock,packets,parts,rings,banners,shake,slow,over,reveal,running=false,started=false,casts,cmds,hls,champs,aT,evs,cam,pred,predC,predN,streak,champShow;
+const heldIn=(X,Y)=>X.held[Y.name];
+function resetHolds(){NS.forEach(X=>{X.anch.clear();X.zero=false;NS.forEach(Y=>{if(X!==Y){X.held[Y.name]=new Set();X.path[Y.name]=[]}})});NS.forEach(N=>{N.honey=0;N.seg=0;N.backup=false;N.busy=false})}
+function chooseDocs(){NS.forEach(N=>{N.doc=wpick(N.docW,DOK)});NS.forEach(N=>think(N,`Doctrine for match ${match}: ${DOC[N.doc].n}. ${DOC[N.doc].say}`))}
+function init(saved){NS=[mk('Aurora','#22D3EE',-90),mk('Ember','#FB923C',25),mk('Nyx','#A78BFA',155)];season=1;match=1;clock=0;packets=[];parts=[];rings=[];banners=[];shake=0;slow=1;over=0;reveal=null;casts=[];cmds=[];hls=[];champs=[];aT=0;evs=[];cam={s:1,ts:1,x:0,y:0,hold:0};pred=null;predC=0;predN=0;streak=0;champShow=0;
+ if(saved&&saved.w){season=saved.season||1;match=saved.match||1;champs=saved.champs||[];predC=saved.predC||0;predN=saved.predN||0;streak=saved.streak||0;NS.forEach((N,i)=>N.wins=saved.w[i]||0)}
+ NS.forEach(X=>{X.bel={};X.obs={};ATK.forEach(k=>X.obs[k]=0);NS.forEach(Y=>{if(X!==Y){X.bel[Y.name]={};ATK.forEach(k=>X.bel[Y.name][k]=.15)}})});
+ resetHolds();$('casters').innerHTML='';$('cmd').innerHTML='';renderHls();renderChamps();chooseDocs();
+ cast('rex','Welcome to the Cyber War Arena! Aurora, Ember and Nyx. Three AI nations, zero experience, one network war.');cast('lin','Each nation picks a doctrine every match and learns which attacks and defenses work. With three players, watch for alliances.')}
+function geo(){const m=Math.min(W,H);const R0=m*.12,R1=Math.min(W*.36,H*.46);return{cx:W/2,cy:Math.min(H*.63,R0+R1+62),R0,R1,SP:m*.05}}
+function rg(){const top=6,rowH=(H-12)/3,busX=Math.max(24,W*.065);return{top,rowH,busX,x0:busX+36,x1:W-30,SP:rowH*.15}}
+function dirs(N){const a=N.ang*Math.PI/180;return{dx:Math.cos(a),dy:Math.sin(a),px:-Math.sin(a),py:Math.cos(a)}}
+function posOf(N,n){if(MODE==='rows'){const g=rg(),i=NS.indexOf(N),yc=g.top+g.rowH*i+g.rowH*.57;return{x:g.x0+n.d*(g.x1-g.x0),y:yc+n.o*g.SP}}const g=geo(),d=dirs(N),r=g.R0+n.d*g.R1,o=n.o*g.SP;return{x:g.cx+d.dx*r+d.px*o,y:g.cy+d.dy*r+d.py*o}}
+const HONEYR={d:.25,o:-2.3};
+const pos=(N,id)=>id==='honey'?posOf(N,MODE==='rows'?HONEYR:HONEY):posOf(N,NODES[id]);
+const hub=()=>{const g=geo();return{x:g.cx,y:g.cy}};
+const hubFor=Y=>MODE==='rows'?{x:rg().busX,y:pos(Y,'file').y}:hub();
+function adjOf(Y,a){return (ADJ[a]||[]).filter(b=>!(Y.seg>0&&a==='file'&&b==='db'))}
+
+function banner(t,s,c,long){banners.push({t,s,c,life:long?4.5:2.6,max:long?4.5:2.6});tone(523,.25,'triangle',.04);tone(659,.25,'triangle',.04,.08);tone(784,.35,'triangle',.04,.16)}
+function hl(t,c){hls.unshift({t:`S${season} M${match} · ${t}`,c});hls=hls.slice(0,8);renderHls()}
+function renderHls(){$('hls').innerHTML=hls.length?hls.map(h=>`<div class="hl"><span class="dot" style="background:${h.c}"></span><span>${esc(h.t)}</span></div>`).join(''):'<p class="ts" style="margin:0">Big moments will land here.</p>'}
+function renderChamps(){$('champs').innerHTML=champs.length?champs.map(c=>`<div class="hl"><span class="dot" style="background:${c.col}"></span><span><b>Season ${c.s}:</b> ${esc(c.name)} · ${c.w} wins · doctrine ${esc(c.doc)}</span></div>`).join(''):'<p class="ts" style="margin:0">The first season champion is crowned after match 7.</p>'}
+function cast(who,text){casts.unshift({who,text});casts=casts.slice(0,3);$('casters').innerHTML=casts.map(c=>`<div class="cast"><div class="av" style="${c.who==='rex'?'background:#FAEEDA;color:#633806':'background:#EEEDFE;color:#3C3489'}">${c.who==='rex'?'RX':'DL'}</div><div><p class="who">${c.who==='rex'?'Rex · play-by-play':'Dr. Lin · security analyst'}</p><p>${esc(c.text)}</p></div></div>`).join('')}
+function think(N,text){cmds.unshift({N,text});cmds=cmds.slice(0,6);$('cmd').innerHTML=cmds.map(c=>`<div class="cmd"><span class="dot" style="background:${c.N.col}"></span><p><b style="color:${c.N.col}">${c.N.name}:</b> “${esc(c.text)}”</p></div>`).join('')}
+function lower(tag,col,txt){$('lower').innerHTML=`<span class="tag" style="background:${col}">${esc(tag)}</span><span>${esc(txt)}</span>`}
+function ev(col,big){evs.push({t:clock,col,big})}
+function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*7,s=40+Math.random()*140;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,col})}}
+function zoom(p,s){cam={s:cam.s,ts:s,x:p.x,y:p.y,hold:1.4}}
+const FAVK=ATK.filter(k=>TECH[k].st!=='util');const fav=X=>FAVK.reduce((a,b)=>X.w[a]>=X.w[b]?a:b);
+const strong=X=>ATK.reduce((a,b)=>X.def[a]>=X.def[b]?a:b);
+const prog=(X,Y)=>[...heldIn(X,Y)].reduce((s,h)=>s+NODES[h].v,0);
+function leader(){const s=[...NS].sort((a,b)=>b.wins-a.wins);return s[0].wins>s[1].wins?s[0]:null}
+function evict(X,Y,node){const key=Y.name+':'+node;if(X.anch.has(key)){X.anch.delete(key);return 'anchor'}heldIn(X,Y).delete(node);X.path[Y.name]=X.path[Y.name].filter(s=>s.node!==node);return 'evicted'}
+
+function nodeVal(Y,t){return NODES[t].v+((ADJ[t]||[]).includes('db')?1.5:0)+(t==='dc'?1:0)}
+function launch(X){const D=DOC[X.doc];let enemies=NS.filter(E=>E!==X&&E!==X.ally),E;
+ if(X.focusN>0&&X.focus&&enemies.includes(X.focus)){E=X.focus;X.focusN--}
+ else{const L=leader(),ws=enemies.map(Y=>{const B=X.bel[Y.name],soft=FAVK.reduce((s,k)=>s+(1-B[k]),0)/FAVK.length;return .4+2*heldIn(X,Y).size+(Y===L?1.5:0)+(prog(Y,X)>0?1.2:0)+soft*2});let r=Math.random()*ws.reduce((a,b)=>a+b,0);E=enemies[enemies.length-1];for(let i=0;i<enemies.length;i++){r-=ws[i];if(r<=0){E=enemies[i];break}}}
+ const Hs=heldIn(X,E),B=X.bel[E.name],C=[];
+ const add=(k,t,val)=>{const est=B[k],ps=TECH[k].base*(1-.7*est),pd=(.08+.45*est)*D.st;C.push({k,t,ps,pd,sc:ps*val-pd*1.1+Math.log(X.w[k]+.01)*.12})};
+ if(Hs.has('db')){add('exfil','db',6);add('ransom','db',6.4*(1-B.ransom))}
+ else{const fr=new Set();Hs.forEach(h=>adjOf(E,h).forEach(t=>{if(!Hs.has(t))fr.add(t)}));
+  fr.forEach(t=>['creds','pth','privesc'].forEach(k=>add(k,t,nodeVal(E,t))));
+  if(Hs.size<2||Math.random()<.3)NK.filter(n=>NODES[n].e&&!Hs.has(n)).forEach(e=>ENT[e].forEach(k=>add(k,e,1.2)));
+  if(Hs.size){const avg=FAVK.reduce((s,k)=>s+B[k],0)/FAVK.length;add('evade',rnd([...Hs]),.5+avg*2);[...Hs].filter(h=>!X.anch.has(E.name+':'+h)).forEach(h=>add('persist',h,.3+NODES[h].v*.35))}}
+ if(!C.length){X.cd=.5;return}
+ let ch;if(Math.random()<.12)ch=rnd(C);else{const mx=Math.max(...C.map(c=>c.sc)),ex=C.map(c=>Math.exp((c.sc-mx)/.3)),tot=ex.reduce((a,b)=>a+b,0);let r=Math.random()*tot;ch=C[C.length-1];for(let i=0;i<C.length;i++){r-=ex[i];if(r<=0){ch=C[i];break}}}
+ let k=ch.k,target=ch.t;
+ if(!X.zero&&TECH[k].st==='lat'&&(target==='dc'||target==='db')&&ch.ps<.3&&Math.random()<.3){k='zeroday';think(X,`${E.name}'s ${NODES[target].n} is too well defended (${Math.round(ch.ps*100)}% odds). Spending our zero-day.`)}
+ else if(Math.random()<.14)think(X,`Plan: ${TECH[k].n} on ${E.name}'s ${NODES[target].n}. We estimate ${Math.round(ch.ps*100)}% success and ${Math.round(ch.pd*100)}% risk of being seen.`);
+ let honey=false;if(E.honey>0&&TECH[k].st==='entry'&&Math.random()<.25)honey=true;
+ let from=hubFor(E);const src=[...Hs].filter(h=>(ADJ[h]||[]).includes(target));if(src.length&&(TECH[k].st==='lat'||k==='zeroday'))from=pos(E,src[0]);
+ X.busy=true;packets.push({X,Y:E,k,target,honey,from,to:pos(E,honey?'honey':target),t:0,dur:TECH[k].st==='entry'||k==='zeroday'?1.2:.85,trail:[],betray:X.focus===E&&X.focusN>0})}
+function resolve(p){const {X,Y,k,target}=p,t=TECH[k],D=DOC[X.doc],YD=DOC[Y.doc],to=pos(Y,p.honey?'honey':target),Hs=heldIn(X,Y),vn=X.ver[k]>1?' v'+X.ver[k]:'';
+ X.busy=false;X.cd=(.4+Math.random()*.6)/D.atk;
+ const BB=X.bel[Y.name];
+ if(p.honey){BB[k]=BB[k]+(1-BB[k])*.2;Y.obs[k]++;Y.def[k]=Math.min(.9,Y.def[k]+.1);X.w[k]*=.85;X.cd+=1.2;Y.dw.honeypot=Math.min(8,Y.dw.honeypot*1.25);rings.push({x:to.x,y:to.y,col:Y.col,r:10,life:1,label:'TRAPPED'});tone(440,.15,'triangle',.04);tone(330,.2,'triangle',.04,.12);ev(Y.col);
+  lower('Honeypot',Y.col,`${X.name}'s ${t.n} hit ${Y.name}'s decoy server. ${Y.name} studied the attack and hardened against it.`);if(Math.random()<.6)cast('lin',`A honeypot! ${X.name} attacked a fake server, and ${Y.name} just learned exactly how its ${t.n} works.`);return}
+ const d=k==='zeroday'?0:Y.def[k],bonus=p.betray?.12:0;
+ const ok=Math.random()<Math.min(.92,t.base*(1-.7*d)+bonus),caught=Math.random()<(k==='zeroday'?.1:(.08+.45*d)*D.st+YD.hunt*.2);
+ if(k==='zeroday'){X.zero=true}
+ if(k!=='zeroday'){if(ok)BB[k]*=.75;else BB[k]=BB[k]+(1-BB[k])*.25;if(caught)BB[k]=Math.min(.95,BB[k]+.08);if(!ok||caught)Y.obs[k]++}
+ if(ok){X.w[k]=(X.w[k]||1)*1.18;if(X.def[k]!==undefined&&k!=='zeroday')X.def[k]=Math.min(.95,X.def[k]+.02);
+  if(k==='exfil'){win(X,Y,'exfil');return}
+  if(k==='ransom'){if(Y.backup){X.w.ransom*=.6;BB.ransom=.95;Y.dw.backup=Math.min(8,Y.dw.backup*1.3);rings.push({x:to.x,y:to.y,col:Y.col,r:12,life:1,label:'RESTORED'});lower('Backups',Y.col,`${X.name} encrypted ${Y.name}'s crown jewels, but ${Y.name} restored everything from backups.`);cast('rex',`Ransomware DENIED! ${Y.name} just restored from backups!`);cast('lin','This is why backups matter: ransomware only works if you cannot restore.');hl(`${Y.name} beat ransomware with backups`,Y.col);ev(Y.col,1)}else{win(X,Y,'ransom');return}}
+  else if(k==='evade'){const q=strong(Y);Y.def[q]*=.72;rings.push({x:to.x,y:to.y,col:X.col,r:8,life:1,label:'BLINDED'});lower('Evasion',X.col,`${X.name} used Defense evasion inside ${Y.name}: ${t.how}. ${Y.name}'s defense against ${TECH[q].n} dropped to ${Math.round(Y.def[q]*100)}%.`);ev(X.col)}
+  else if(k==='persist'){X.anch.add(Y.name+':'+target);rings.push({x:to.x,y:to.y,col:X.col,r:8,life:1,label:'ANCHORED'});lower('Persistence',X.col,`${X.name} planted persistence on ${Y.name}'s ${NODES[target].n}: ${t.how}.`);ev(X.col)}
+  else{Hs.add(target);X.path[Y.name].push({node:target,k});Y.glitch[target]=.6;burst(to.x,to.y,X.col,target==='dc'||k==='zeroday'?44:16);shake=Math.max(shake,target==='dc'?9:3);tone(target==='dc'?82:110,.3,'sawtooth',.035);ev(X.col,target==='dc');
+   lower('Breach',X.col,`${X.name} → ${Y.name}'s ${NODES[target].n} · ${t.n}${vn} (MITRE ${t.c}): ${t.how}.`);
+   if(k==='zeroday'){zoom(to,1.4);banner('ZERO-DAY',`${X.name} used an unknown weakness against ${Y.name}`,'#F87171');hl(`${X.name} burned a zero-day on ${Y.name}`,'#F87171');cast('rex',`A ZERO-DAY! Nobody saw that coming, not even ${Y.name}!`);cast('lin','Zero-days are rare and precious. Once used and spotted, they are patched, so nations save them for big moments.')}
+   else if(target==='dc'){zoom(to,1.45);banner('DOMAIN CONTROLLER BREACHED',`${X.name} holds the keys to ${Y.name}'s kingdom`,X.col);hl(`${X.name} breached ${Y.name}'s domain controller`,X.col);cast('rex',`THE DOMAIN CONTROLLER! ${X.name} has the keys to ${Y.name}'s kingdom!`);cast('lin','With the domain controller, an attacker can sign in as almost anyone. The crown jewels are one step away.')}
+   else if(target==='db'){zoom(to,1.35);banner('VAULT REACHED',`${X.name} is inside ${Y.name}'s crown jewels`,X.col);cast('rex',`${X.name} is in the vault! Exfiltrate or ransomware? Can ${Y.name} stop it?!`)}
+   else if(Math.random()<.3)cast(Math.random()<.5?'rex':'lin',Math.random()<.5?`${X.name} lands ${t.n} on ${Y.name}'s ${NODES[target].n}!`:`That's ${t.n}: ${t.how}.`)}}
+ else{if(X.w[k])X.w[k]*=.92;rings.push({x:to.x,y:to.y,col:Y.col,r:12,life:1,shield:1});tone(660,.08,'square',.02);lower('Blocked',Y.col,`${Y.name} blocked ${X.name}'s ${t.n}${vn} on its ${NODES[target]?NODES[target].n:'network'}. Defense against it: ${Math.round(d*100)}%.`)}
+ if(caught&&k!=='zeroday'||caught&&k==='zeroday'){if(Y.def[k]!==undefined&&k!=='zeroday')Y.def[k]=Math.min(.9,Y.def[k]+.08);if(X.w[k])X.w[k]*=.86;rings.push({x:to.x,y:to.y,col:'#F87171',r:10,life:1,label:'DETECTED'});tone(880,.1,'square',.025);tone(660,.12,'square',.025,.1);ev('#F87171');
+  if(ok&&Hs.has(target)&&TECH[k].st!=='util'){const r=evict(X,Y,target);if(Math.random()<.4)cast('rex',r==='anchor'?`${Y.name} kicked ${X.name} out, but persistence brought them right back!`:`${Y.name} spotted ${X.name} and threw them out of the ${NODES[target].n}!`)}
+  if(Y.ally&&k!=='zeroday'){const A2=Y.ally;A2.def[k]=Math.min(.95,A2.def[k]+.06);const ap=pos(A2,'file');rings.push({x:ap.x,y:ap.y,col:'#E8EDF2',r:8,life:1,label:'INTEL SHARED'});if(Math.random()<.35)cast('lin',`Threat intel sharing: ${Y.name} caught ${t.n} and warned its ally ${A2.name}, who hardened too.`)}
+  else if(Math.random()<.22)cast('lin',`${t.det}`)}
+ if(Y.def[k]>.7&&k!=='zeroday'&&Math.random()<.07){X.ver[k]++;Y.def[k]*=.5;BB[k]*=.5;X.w[k]=Math.max(X.w[k],1.6);banner(`NEW WEAPON: ${t.n.toUpperCase()} v${X.ver[k]}`,`${X.name} bypasses half of ${Y.name}'s defenses`,'#C4B5FD');hl(`${X.name} invented ${t.n} v${X.ver[k]}`,'#C4B5FD');ev('#C4B5FD',1);
+  think(X,`${Y.name} learned to stop ${t.n}. Deploying v${X.ver[k]}, built to slip past their filters.`);cast('rex',`WHAT?! ${X.name} just invented ${t.n} v${X.ver[k]}!`)}
+ const f=fav(X);if(X.fav&&f!==X.fav&&Math.random()<.8)think(X,`${TECH[X.fav].n} keeps getting caught. Switching to ${TECH[f].n}.`);X.fav=f;
+ ATK.forEach(q=>{X.w[q]=Math.max(.05,Math.min(20,X.w[q]));Y.def[q]=Math.max(.02,Y.def[q]*.993)})}
+
+function defend(Y){const D=DOC[Y.doc];Y.dcd=(1.5+Math.random())/D.def;const foes=NS.filter(X=>X!==Y),inside=foes.filter(X=>heldIn(X,Y).size);
+ const ok={patch:1,hunt:inside.length>0,honeypot:Y.honey<=0,segment:Y.seg<=0&&foes.some(X=>heldIn(X,Y).has('file')),rotate:foes.some(X=>X.path[Y.name].some(s=>s.k==='creds'||s.k==='pth')),backup:!Y.backup&&foes.some(X=>heldIn(X,Y).has('dc')||heldIn(X,Y).has('file'))};
+ const opts=DK.filter(k=>ok[k]);const w={...Y.dw};if(D.hunt)w.hunt*=2;const threat=Math.max(0,...foes.map(X=>prog(X,Y)));
+ if(threat>=5){w.rotate*=2.5;w.segment*=2;w.backup*=3;w.hunt*=1.5}else if(!inside.length){w.patch*=1.6;w.honeypot*=1.3}
+ const a=wpick(w,opts),fp=pos(Y,'file');
+ if(a==='patch'){const top=[...FAVK].sort((p,q)=>Y.obs[q]-Y.obs[p]).slice(0,2);top.forEach(k=>Y.def[k]=Math.min(.9,Y.def[k]+.035));['phish','exploit','spray','supply'].forEach(k=>Y.def[k]=Math.min(.9,Y.def[k]+.008));Y.dw.patch=Math.max(.3,Y.dw.patch*.98);if(Y.obs[top[0]]>2&&Math.random()<.3)think(Y,`We keep seeing ${TECH[top[0]].n}. Predicting more of it, so we are hardening there first.`)}
+ else if(a==='hunt'){const X=rnd(inside),node=rnd([...heldIn(X,Y)]),np=pos(Y,node);rings.push({x:np.x,y:np.y,col:'#E8EDF2',r:6,life:1,label:'HUNTING'});
+  if(Math.random()<.3+D.hunt){const r=evict(X,Y,node);Y.dw.hunt=Math.min(8,Y.dw.hunt*1.15);ev(Y.col);lower('Threat hunt',Y.col,r==='anchor'?`${Y.name} found ${X.name}'s persistence on its ${NODES[node].n} and removed it.`:`${Y.name} hunted down ${X.name} on its ${NODES[node].n} and threw them out.`);if(Math.random()<.4)think(Y,r==='anchor'?`Found ${X.name}'s hidden scheduled task. They won't come back that way.`:`Caught ${X.name} hiding in our ${NODES[node].n}. Removed.`)}else Y.dw.hunt=Math.max(.3,Y.dw.hunt*.95)}
+ else if(a==='honeypot'){Y.honey=8;if(Math.random()<.5)think(Y,'Deploying a decoy server. Anyone who touches it shows us their tools.')}
+ else if(a==='segment'){Y.seg=9;rings.push({x:fp.x,y:fp.y,col:'#F87171',r:8,life:1,label:'SEGMENTED'});lower('Segmentation',Y.col,`${Y.name} cut the link between its file server and crown jewels. Attackers must go through the domain controller now.`);think(Y,'They reached our file server. Cutting it off from the crown jewels.');Y.dw.segment=Math.min(8,Y.dw.segment*1.1)}
+ else if(a==='rotate'){let n=0;foes.forEach(X=>X.path[Y.name].filter(s=>s.k==='creds'||s.k==='pth').forEach(s=>{if(heldIn(X,Y).has(s.node)){evict(X,Y,s.node);n++}}));Y.cd+=1;if(n){Y.dw.rotate=Math.min(8,Y.dw.rotate*1.2);ev(Y.col);lower('Credential reset',Y.col,`${Y.name} rotated every password. Stolen credentials stopped working, and attackers lost ${n} machine${n>1?'s':''}.`);if(Math.random()<.5)cast('lin','Rotating credentials makes stolen passwords and hashes worthless. It is disruptive, but it works.')}}
+ else if(a==='backup'){Y.backup=true;think(Y,'Attackers are deep inside. Taking offline backups of the crown jewels, just in case.')}}
+
+function win(X,Y,how){X.wins++;const to=pos(Y,'db');burst(to.x,to.y,X.col,100);shake=14;slow=.35;over=6.5;packets=[];NS.forEach(N=>N.busy=false);zoom(to,1.35);ev(X.col,1);
+ const seen=new Set(),steps=[];for(let i=X.path[Y.name].length-1;i>=0;i--){const s=X.path[Y.name][i];if(!seen.has(s.node)){seen.add(s.node);steps.unshift(s)}}steps.push({node:'db',k:how});
+ reveal={X,Y,steps,t:0};X.docW[X.doc]=Math.min(6,X.docW[X.doc]*1.3);Y.docW[Y.doc]=Math.max(.3,Y.docW[Y.doc]*.8);
+ banner(how==='ransom'?'RANSOMWARE DEPLOYED':'CROWN JEWELS STOLEN',`${X.name.toUpperCase()} WINS MATCH ${match} · DOCTRINE: ${DOC[X.doc].n.toUpperCase()}`,X.col);hl(`${X.name} ${how==='ransom'?'held':'stole'} ${Y.name}'s crown jewels${how==='ransom'?' for ransom':''}`,X.col);
+ [523,659,784,1047].forEach((f,i)=>tone(f,.4,'triangle',.05,i*.12));
+ lower('Match over',X.col,`${X.name} won. Kill chain: ${steps.map(s=>`${NODES[s.node].n} (${TECH[s.k].n})`).join(' → ')}.`);
+ cast('rex',`IT'S OVER! ${X.name} takes ${Y.name}'s crown jewels!`);cast('lin',`Watch the kill chain replay: ${steps.length} steps. ${Y.name} could have stopped everything at step one.`);
+ think(Y,`We fell to ${TECH[steps[0].k].n}. Hardening our ${NODES[steps[0].node].n} before next match.`);if(Y.def[steps[0].k]!==undefined)Y.def[steps[0].k]=Math.min(.95,Y.def[steps[0].k]+.1);
+ if(pred){predN++;if(pred===X){predC++;streak++;cast('rex',`And you called it! Your prediction streak is ${streak}.`)}else streak=0;pred=null}}
+function allianceTick(){const allied=NS.find(N=>N.ally),L=leader();
+ if(!allied){if(L&&match>=2&&Math.random()<.05){const [a,b]=NS.filter(N=>N!==L);a.ally=b;b.ally=a;banner('ALLIANCE FORMED',`${a.name} and ${b.name} unite against ${L.name}`,'#E8EDF2');hl(`${a.name} and ${b.name} formed an alliance`,'#E8EDF2');ev('#E8EDF2',1);
+   think(a,`${L.name} is too strong alone. ${b.name}, we share threat intel and stop attacking each other.`);think(b,'Agreed. For now.');cast('lin','An alliance! Allies share threat intelligence: when one catches an attack, the other hardens against it too.')}}
+ else if(Math.random()<.012){const b=rnd(NS.filter(N=>N.ally)),v=b.ally;b.ally=null;v.ally=null;b.focus=v;b.focusN=4;banner('BETRAYAL!',`${b.name} turns on ${v.name}, using everything it learned as an ally`,b.col);hl(`${b.name} betrayed ${v.name}`,b.col);ev(b.col,1);
+  think(b,`${v.name} shared its defenses with us. Time to use that knowledge.`);think(v,`${b.name} betrayed us! Rotate every credential we ever shared.`);cast('rex',`BETRAYAL! ${b.name} just stabbed ${v.name} in the back!`);cast('lin','An insider threat: a trusted partner who knows your defenses. One of the hardest attacks to stop.')}}
+function nextMatch(){resetHolds();reveal=null;evs=[];clock=0;
+ if(match>=SEASON_LEN){const top=[...NS].sort((a,b)=>b.wins-a.wins||Math.random()-.5)[0];champs.unshift({s:season,name:top.name,col:top.col,w:top.wins,doc:DOC[top.doc].n});renderChamps();banner(`SEASON ${season} CHAMPION`,`${top.name.toUpperCase()} · ${top.wins} WINS`,top.col,1);champShow=4.5;
+  cast('rex',`${top.name} are your Season ${season} champions!`);cast('lin','Next season they all keep what they learned. Veterans fight smarter, and the arms race gets fiercer.');season++;match=1;NS.forEach(N=>{N.wins=0;N.ally=null})}
+ else match++;
+ const L=leader(),a=NS.find(N=>N.ally);if(a&&(!L||L===a||L===a.ally)){const b=a.ally;a.ally=null;b.ally=null;think(a,'The threat is gone. Every nation for itself again.')}
+ if(!champShow)banner(`MATCH ${match}`,'Networks restored · every nation keeps what it learned','#E8EDF2');chooseDocs()}
+function curve(p,t){const mx=(p.from.x+p.to.x)/2,my=(p.from.y+p.to.y)/2,dx=p.to.x-p.from.x,dy=p.to.y-p.from.y,L=Math.hypot(dx,dy)||1,qx=mx-dy/L*40,qy=my+dx/L*40,u=1-t;return{x:u*u*p.from.x+2*u*t*qx+t*t*p.to.x,y:u*u*p.from.y+2*u*t*qy+t*t*p.to.y}}
+function update(dt){dt*=slow;slow=Math.min(1,slow+dt*.25);
+ cam.hold-=dt;if(cam.hold<=0)cam.ts=1;cam.s+=(cam.ts-cam.s)*Math.min(1,dt*4);
+ if(champShow>0)champShow-=dt;
+ if(over>0){over-=dt;if(reveal)reveal.t+=dt;if(over<=0)nextMatch()}
+ else if(champShow<=0){clock+=dt;NS.forEach(X=>{if(!X.busy){X.cd-=dt;if(X.cd<=0)launch(X)}X.dcd-=dt;if(X.dcd<=0)defend(X);X.honey=Math.max(0,X.honey-dt);X.seg=Math.max(0,X.seg-dt)});aT+=dt;if(aT>1){aT=0;allianceTick()}}
+ packets.forEach(p=>{p.t+=dt/p.dur;p.trail.push(curve(p,Math.min(1,p.t)));if(p.trail.length>14)p.trail.shift()});
+ const done=packets.filter(p=>p.t>=1);packets=packets.filter(p=>p.t<1);done.forEach(p=>{if(over<=0)resolve(p)});
+ parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.life-=dt*1.3});parts=parts.filter(p=>p.life>0);
+ rings.forEach(r=>{r.r+=dt*45;r.life-=dt*1.1});rings=rings.filter(r=>r.life>0);
+ banners.forEach(b=>b.life-=dt);banners=banners.filter(b=>b.life>0);shake=Math.max(0,shake-dt*30);
+ NS.forEach(N=>Object.keys(N.glitch).forEach(k=>{N.glitch[k]-=dt;if(N.glitch[k]<=0)delete N.glitch[k]}))}
+
+function icon(ic,x,y,col){cx.strokeStyle=col;cx.fillStyle=col;cx.lineWidth=1.6;
+ if(ic==='lap'){cx.strokeRect(x-5,y-4,10,7);cx.beginPath();cx.moveTo(x-7,y+4);cx.lineTo(x+7,y+4);cx.stroke()}
+ else if(ic==='srv'){cx.strokeRect(x-5,y-6,10,4.5);cx.strokeRect(x-5,y+1,10,4.5)}
+ else if(ic==='mail'){cx.strokeRect(x-6,y-4,12,8);cx.beginPath();cx.moveTo(x-6,y-4);cx.lineTo(x,y+1);cx.lineTo(x+6,y-4);cx.stroke()}
+ else if(ic==='key'){cx.beginPath();cx.arc(x-3,y,3.5,0,7);cx.stroke();cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+7,y);cx.moveTo(x+5,y);cx.lineTo(x+5,y+3);cx.stroke()}
+ else{cx.beginPath();for(let i=0;i<10;i++){const r=i%2?3:7,a=-Math.PI/2+i*Math.PI/5;cx.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}cx.closePath();cx.fill()}}
+function hex(x,y,r){cx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;cx.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}cx.closePath()}
+function avgDef(N,st){const ks=ATK.filter(k=>TECH[k].st===st);return ks.reduce((s,k)=>s+N.def[k],0)/ks.length}
+function hull(pts){pts=[...pts].sort((a,b)=>a.x-b.x||a.y-b.y);const cr=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x),lo=[],up=[];pts.forEach(p=>{while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)});[...pts].reverse().forEach(p=>{while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)});return lo.slice(0,-1).concat(up.slice(0,-1))}
+function drawNation(N){const foes=NS.filter(X=>X!==N),tt=performance.now()/1000,under=foes.some(X=>heldIn(X,N).size);
+ const hp=hull(NK.map(id=>pos(N,id))),lc=LY.getContext('2d'),dp=devicePixelRatio||1;if(LY.width!==cv.width||LY.height!==cv.height){LY.width=cv.width;LY.height=cv.height}
+ lc.setTransform(dp,0,0,dp,0,0);lc.clearRect(0,0,W,H);lc.beginPath();hp.forEach((p,i)=>i?lc.lineTo(p.x,p.y):lc.moveTo(p.x,p.y));lc.closePath();lc.lineJoin='round';lc.lineWidth=46*S;lc.fillStyle=lc.strokeStyle=N.col;lc.stroke();lc.fill();
+ const ga=cx.globalAlpha;cx.save();cx.globalAlpha=under?.13+.06*Math.sin(tt*6):.11;cx.drawImage(LY,0,0,W,H);cx.restore();cx.globalAlpha=ga;
+ if(under){cx.save();cx.beginPath();hp.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));cx.closePath();cx.setLineDash([5,7]);cx.lineDashOffset=-tt*18;cx.strokeStyle=`rgba(248,113,113,${.45+.3*Math.sin(tt*6)})`;cx.lineWidth=1.5;cx.lineJoin='round';cx.stroke();cx.restore()}
+ cx.lineWidth=1.4;Object.entries(ADJ).forEach(([a,bs],ei)=>bs.forEach((b,bi)=>{const p=pos(N,a),q=pos(N,b),hot=foes.find(X=>heldIn(X,N).has(a)&&heldIn(X,N).has(b)),cut=N.seg>0&&a==='file'&&b==='db';cx.strokeStyle=cut?'#F8717166':hot?hot.col+'cc':'#243040';cx.setLineDash(cut?[3,4]:[]);cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y);cx.stroke();cx.setLineDash([]);
+  if(cut){const mx=(p.x+q.x)/2,my=(p.y+q.y)/2;cx.strokeStyle='#F87171';cx.lineWidth=2.5;cx.beginPath();cx.moveTo(mx-6,my-6);cx.lineTo(mx+6,my+6);cx.moveTo(mx+6,my-6);cx.lineTo(mx-6,my+6);cx.stroke();cx.lineWidth=1.4}
+  else if(hot){for(let j=0;j<3;j++){const f=(tt*.9+j/3+ei*.13)%1;cx.fillStyle=hot.col;cx.beginPath();cx.arc(q.x+(p.x-q.x)*f,q.y+(p.y-q.y)*f,3,0,7);cx.fill()}}
+  else{const f=(tt*.25+ei*.21+bi*.37)%1;cx.fillStyle=N.col;cx.beginPath();cx.arc(p.x+(q.x-p.x)*f,p.y+(q.y-p.y)*f,2,0,7);cx.fill()}}));
+ if(N.honey>0){const hq=pos(N,'honey');cx.setLineDash([3,3]);cx.lineDashOffset=-tt*8;hex(hq.x,hq.y,(10+Math.sin(tt*3))*S);cx.strokeStyle=N.col;cx.lineWidth=1.8;cx.stroke();cx.setLineDash([]);cx.fillStyle=N.col+'22';cx.fill();cx.fillStyle='#8A97A5';cx.font='10px Inter,sans-serif';cx.textAlign='center';cx.fillText('Decoy',hq.x,hq.y+20*S+2)}
+ NK.forEach(id=>{const n=NODES[id],p=pos(N,id),hs=foes.filter(X=>heldIn(X,N).has(id)),r=id==='db'?14:n.e?9:11,gx=N.glitch[id]?(Math.random()-.5)*6:0;
+  const dv=n.e?avgDef(N,'entry'):id==='db'?(N.def.exfil+N.def.ransom)/2:avgDef(N,'lat');
+  cx.save();cx.translate(p.x+gx,p.y);cx.scale(S,S);
+  cx.beginPath();cx.arc(0,0,r+4,-Math.PI/2,-Math.PI/2+Math.PI*2*dv);cx.strokeStyle='rgba(232,237,242,.55)';cx.lineWidth=2;cx.stroke();
+  if(hs.length){cx.beginPath();cx.arc(0,0,r+9+Math.sin(tt*5)*1.5,0,7);cx.fillStyle=hs[0].col+'2a';cx.fill();if(hs[1]){cx.beginPath();cx.arc(0,0,r+7,0,7);cx.strokeStyle=hs[1].col;cx.lineWidth=2;cx.stroke()}
+   if(hs.some(X=>X.anch.has(N.name+':'+id))){cx.setLineDash([2,3]);cx.beginPath();cx.arc(0,0,r+13,0,7);cx.strokeStyle=hs[0].col;cx.lineWidth=1.5;cx.stroke();cx.setLineDash([])}}
+  cx.shadowColor=hs.length?hs[0].col:N.col;cx.shadowBlur=hs.length?16:8;cx.beginPath();cx.arc(0,0,r,0,7);cx.fillStyle=hs.length?hs[0].col:'#111821';cx.fill();cx.lineWidth=2;cx.strokeStyle=N.col;cx.stroke();cx.shadowBlur=0;
+  icon(n.ic,0,0,hs.length?'#070B10':N.col);cx.restore();
+  if(n.lab&&(S>.7||id==='db')){cx.fillStyle='#8A97A5';cx.font='10px Inter,sans-serif';cx.textAlign='center';cx.fillText(n.n,p.x,p.y+r*S+14)}
+  if(id==='db'&&N.backup){cx.fillStyle='#E8EDF2';cx.font='600 9px Inter,sans-serif';cx.textAlign='center';cx.fillText('BACKED UP',p.x,p.y-r*S-9)}});
+ if(MODE==='rows'){const g=rg(),i=NS.indexOf(N);cx.fillStyle=N.col;cx.font='600 13px "Chakra Petch",sans-serif';cx.textAlign='left';cx.fillText(`${N.name.toUpperCase()} · ${DOC[N.doc].n}`,g.x0-6,g.top+g.rowH*i+18)}
+ else{const g=geo(),d=dirs(N),lp=pos(N,'file');cx.fillStyle=N.col;cx.font='600 13px "Chakra Petch",sans-serif';cx.textAlign='center';cx.fillText(`${N.name.toUpperCase()} · ${DOC[N.doc].n}`,lp.x-d.px*g.SP*2.9,lp.y-d.py*g.SP*2.9)}}
+function brackets(){const L=18,m=8;cx.strokeStyle='#4FD1E8';cx.lineWidth=2;[[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]].forEach(([x,y,a,b])=>{cx.beginPath();cx.moveTo(x,y+b*L);cx.lineTo(x,y);cx.lineTo(x+a*L,y);cx.stroke()})}
+function draw(){cx.save();cx.clearRect(0,0,W,H);cx.drawImage(BG,0,0,W,H);
+ if(cam.s>1.005){cx.translate(cam.x,cam.y);cx.scale(cam.s,cam.s);cx.translate(-cam.x,-cam.y)}
+ if(shake>0)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ const tt=performance.now()/1000;
+ if(MODE==='tri'){const h=hub(),g=geo();cx.save();cx.translate(h.x,h.y);cx.rotate(tt*.7);const R=g.R0+g.R1*1.02,rgd=cx.createRadialGradient(0,0,0,0,0,R);rgd.addColorStop(0,'rgba(34,211,238,.2)');rgd.addColorStop(1,'rgba(34,211,238,0)');cx.fillStyle=rgd;cx.beginPath();cx.moveTo(0,0);cx.arc(0,0,R,-.5,0);cx.closePath();cx.fill();cx.restore();
+  [.35,.7,1].forEach(f=>{cx.beginPath();cx.arc(h.x,h.y,(g.R0+g.R1)*f,0,7);cx.strokeStyle='rgba(58,74,92,.5)';cx.lineWidth=1;cx.stroke()});
+  cx.setLineDash([3,5]);cx.lineDashOffset=-tt*10;cx.strokeStyle='#3A4654';cx.lineWidth=1.5;cx.beginPath();cx.arc(h.x,h.y,24,0,7);cx.stroke();cx.setLineDash([]);
+  cx.fillStyle='#6B7886';cx.font='600 9px Inter,sans-serif';cx.textAlign='center';cx.fillText('INTERNET',h.x,h.y+3)}
+ else{const g=rg();for(let i=1;i<3;i++){cx.strokeStyle='#16202B';cx.lineWidth=1;cx.beginPath();cx.moveTo(0,g.top+g.rowH*i);cx.lineTo(W,g.top+g.rowH*i);cx.stroke()}
+  cx.strokeStyle='#3A4654';cx.lineWidth=2;cx.setLineDash([4,6]);cx.lineDashOffset=-tt*14;cx.beginPath();cx.moveTo(g.busX,10);cx.lineTo(g.busX,H-10);cx.stroke();cx.setLineDash([]);
+  for(let i=0;i<6;i++){const y=((tt*70+i*H/6)%H);cx.fillStyle='rgba(34,211,238,.6)';cx.fillRect(g.busX-1.5,y,3,6)}
+  cx.save();cx.translate(g.busX-11,H/2);cx.rotate(-Math.PI/2);cx.fillStyle='#6B7886';cx.font='600 9px Inter,sans-serif';cx.textAlign='center';cx.fillText('INTERNET',0,0);cx.restore()}
+ const sy=(tt*55)%(H+120)-60,sg=cx.createLinearGradient(0,sy-30,0,sy+30);sg.addColorStop(0,'rgba(34,211,238,0)');sg.addColorStop(.5,'rgba(34,211,238,.09)');sg.addColorStop(1,'rgba(34,211,238,0)');cx.fillStyle=sg;cx.fillRect(0,sy-30,W,60);
+ const al=NS.find(N=>N.ally);if(al){const p=pos(al,'file'),q=pos(al.ally,'file'),c=MODE==='rows'?{x:W-14,y:(p.y+q.y)/2}:hub();cx.setLineDash([6,6]);cx.lineDashOffset=-tt*20;cx.strokeStyle='rgba(232,237,242,.5)';cx.lineWidth=2;cx.beginPath();cx.moveTo(p.x,p.y);cx.quadraticCurveTo(c.x,c.y,q.x,q.y);cx.stroke();cx.setLineDash([]);cx.fillStyle='#E8EDF2';cx.font='600 10px Inter,sans-serif';cx.textAlign='center';cx.fillText('ALLIANCE',(p.x+q.x+2*c.x)/4-(MODE==='rows'?24:0),(p.y+q.y+2*c.y)/4-6)}
+ NS.forEach(drawNation);
+ packets.forEach(p=>{const zc=p.k==='zeroday'?'#F87171':p.X.col;p.trail.forEach((q,i)=>{cx.globalAlpha=i/p.trail.length*.7;cx.fillStyle=zc;cx.beginPath();cx.arc(q.x,q.y,1.5+i/6,0,7);cx.fill()});cx.globalAlpha=1;const q=curve(p,Math.min(1,p.t));
+  cx.shadowColor=zc;cx.shadowBlur=10;cx.fillStyle='#FFFFFF';cx.beginPath();cx.arc(q.x,q.y,p.k==='zeroday'?6:4.5,0,7);cx.fill();cx.shadowBlur=0;cx.strokeStyle=zc;cx.lineWidth=2;cx.stroke();
+  cx.fillStyle=zc;cx.font=`600 ${S<.8?9:10}px Inter,sans-serif`;cx.textAlign='center';cx.fillText(TECH[p.k].n+(p.X.ver[p.k]>1?' v'+p.X.ver[p.k]:''),q.x,q.y-11)});
+ rings.forEach(r=>{cx.globalAlpha=Math.max(0,r.life);cx.strokeStyle=r.col;cx.lineWidth=r.shield?4:2;cx.beginPath();if(r.shield)cx.arc(r.x,r.y,r.r+6,-2.4,-.7);else cx.arc(r.x,r.y,r.r,0,7);cx.stroke();if(r.label){cx.fillStyle=r.col==='#F87171'?'#FCA5A5':r.col;cx.font='600 10px Inter,sans-serif';cx.textAlign='center';cx.fillText(r.label,r.x,r.y-24-(1-r.life)*12)}});cx.globalAlpha=1;
+ parts.forEach(p=>{cx.globalAlpha=Math.max(0,p.life);cx.fillStyle=p.col;cx.fillRect(p.x-1.5,p.y-1.5,3,3)});cx.globalAlpha=1;cx.restore();brackets();
+ if(reveal&&reveal.t>1.6){const R=reveal,a=Math.min(1,(R.t-1.6)*2);cx.globalAlpha=a*.72;cx.fillStyle='#070B10';cx.fillRect(0,0,W,H);cx.globalAlpha=1;
+  let prev=hubFor(R.Y);R.steps.forEach((s,i)=>{if(R.t-1.8<i*.55)return;const p=pos(R.Y,s.node);cx.strokeStyle=R.X.col;cx.lineWidth=3;cx.shadowColor=R.X.col;cx.shadowBlur=14;cx.beginPath();cx.moveTo(prev.x,prev.y);cx.lineTo(p.x,p.y);cx.stroke();cx.shadowBlur=0;
+   cx.beginPath();cx.arc(p.x,p.y,12,0,7);cx.fillStyle=R.X.col;cx.fill();cx.fillStyle='#070B10';cx.font='700 13px "Chakra Petch",sans-serif';cx.textAlign='center';cx.fillText(i+1,p.x,p.y+4);prev=p});
+  cx.fillStyle='#E8EDF2';cx.font='700 16px "Chakra Petch",sans-serif';cx.textAlign='left';cx.fillText('Kill chain replay',16,28);cx.font='13px Inter,sans-serif';
+  R.steps.forEach((s,i)=>{if(R.t-1.8<i*.55)return;cx.fillStyle=i===R.steps.length-1?R.X.col:'#B8C3CE';cx.fillText(`${i+1}. ${NODES[s.node].n} · ${TECH[s.k].n} (${TECH[s.k].c})`,16,50+i*19)})}
+ if(banners.length&&!(reveal&&reveal.t>1.6)){const b=banners[banners.length-1],a=Math.min(1,b.life*2,(b.max-b.life)*4);cx.globalAlpha=a;cx.fillStyle='rgba(7,11,16,.86)';cx.fillRect(0,H/2-50,W,100);cx.fillStyle=b.c;cx.fillRect(0,H/2-50,W,3);cx.fillRect(0,H/2+47,W,3);
+  cx.font=`700 ${W<500?22:30}px "Chakra Petch",sans-serif`;cx.textAlign='center';const age=b.max-b.life;if(age<.4){const j=(.4-age)*10;cx.globalAlpha=a*.6;cx.fillStyle='#22D3EE';cx.fillText(b.t,W/2-j,H/2+4);cx.fillStyle='#F472B6';cx.fillText(b.t,W/2+j,H/2+4);cx.globalAlpha=a;cx.fillStyle=b.c}cx.fillText(b.t,W/2,H/2+4);cx.fillStyle='#B8C3CE';cx.font='13px Inter,sans-serif';cx.fillText(b.s,W/2,H/2+30);cx.globalAlpha=1}}
+function drawTL(){const w=tl.clientWidth;tx.clearRect(0,0,w,34);tx.fillStyle='#0A0F15';tx.fillRect(0,0,w,34);const span=Math.max(60,clock+5);
+ tx.fillStyle='#6B7886';tx.font='11px Inter,sans-serif';tx.textAlign='left';tx.fillText('Match timeline',10,21);const x0=110,ww=w-x0-12;
+ tx.strokeStyle='#243040';tx.beginPath();tx.moveTo(x0,17);tx.lineTo(x0+ww,17);tx.stroke();
+ evs.forEach(e=>{const x=x0+ww*e.t/span;tx.fillStyle=e.col;tx.fillRect(x-1,e.big?5:10,e.big?3:2,e.big?24:14)});
+ const nx=x0+ww*clock/span;tx.fillStyle='#E8EDF2';tx.beginPath();tx.arc(nx,17,3.5,0,7);tx.fill()}
+function hud(){const m=Math.floor(clock/60),s=Math.floor(clock%60);$('mL').textContent=`Season ${season} · Match ${match} of ${SEASON_LEN}`;$('mC').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+ const canPick=started&&over<=0&&clock<12&&champShow<=0;
+ $('predTxt').textContent=predN?`Your picks: ${predC} of ${predN} right · streak ${streak}`:(canPick?'Pick a winner now: picks lock at 12 seconds':'Predict the winner in the first 12 seconds of each match');
+ $('sb').innerHTML=NS.map((N,i)=>{const danger=Math.max(...NS.filter(X=>X!==N).map(X=>prog(X,N)))/10;const act=[N.ally?`Allied with ${N.ally.name}`:'',N.focusN>0?'Betrayer':'',N.honey>0?'Honeypot up':'',N.seg>0?'Segmented':'',N.backup?'Backed up':''].filter(Boolean);
+  return `<div class="tm" style="border-top-color:${N.col}"><div class="tmh"><div class="emb" style="background:${N.col}">${N.name[0]}</div><div class="tnm" style="color:${N.col}">${N.name}</div><div class="wins" aria-label="${N.wins} wins">${N.wins}</div></div>
+  <div class="chips"><span class="chip">${DOC[N.doc].n}</span><span class="chip">Fav: ${TECH[fav(N)].n}</span>${act.map(a=>`<span class="chip">${a}</span>`).join('')}</div>
+  <div class="ts">Under attack</div><div class="dbar"><div style="width:${Math.round(danger*100)}%"></div></div>
+  ${canPick||pred===N?`<button class="pick${pred===N?' on':''}" data-i="${i}" ${canPick?'':'disabled'}>${pred===N?'Your pick':'Pick to win'}</button>`:''}</div>`}).join('');
+ document.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{pred=NS[+b.dataset.i];hud()});
+ const bars=(o,keys,col,lab,max)=>keys.map(k=>`<div class="row2"><span>${lab(k)}</span><div class="bar"><div style="width:${Math.round(o[k]/max*100)}%;background:${col}"></div></div></div>`).join('');
+ $('ars').innerHTML=NS.map(N=>{const tw=Math.max(...ATK.map(k=>N.w[k])),top=[...ATK].sort((a,b)=>N.w[b]-N.w[a]).slice(0,5),dtop=[...ATK].sort((a,b)=>N.def[b]-N.def[a]).slice(0,5),dw=Math.max(...DK.map(k=>N.dw[k]));
+  return `<div class="card" style="border-top:3px solid ${N.col}"><h3 style="color:${N.col}">${N.name} war room</h3><p class="ts" style="margin:0">Doctrine: <b style="color:var(--ink)">${DOC[N.doc].n}</b> · ${Object.values(N.ver).reduce((a,b)=>a+b-1,0)} weapons upgraded</p>
+  <div class="lab">Favorite attacks</div>${bars(N.w,top,N.col,k=>TECH[k].n+(N.ver[k]>1?' v'+N.ver[k]:''),tw)}
+  <div class="lab">Strongest defenses</div>${bars(N.def,dtop,'#E8EDF2',k=>'vs '+TECH[k].n,1)}
+  <div class="lab">Intel: weakest spot it has found in each rival</div>${NS.filter(Y=>Y!==N).map(Y=>{const B=N.bel[Y.name],k=[...FAVK].sort((p,q)=>B[p]-B[q])[0];return `<div class="row2"><span>${Y.name}: ${TECH[k].n}</span><div class="bar"><div style="width:${Math.round((1-B[k])*100)}%;background:${Y.col}"></div></div></div>`}).join('')}
+  <div class="lab">Defense habits it has learned</div>${bars(N.dw,[...DK].sort((a,b)=>N.dw[b]-N.dw[a]).slice(0,3),'#86EFAC',k=>DEF[k].n,dw)}</div>`}).join('')}
+
+$('play').onclick=()=>{if(!started)return start();running=!running;$('play').textContent=running?'Pause':'Play';$('play').setAttribute('aria-label',running?'Pause':'Play')};
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound off';if(sound){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}tone(660,.15,'triangle',.04)}};
+$('reset').onclick=()=>{init();if(started)banner('SEASON 1','Three AI nations · zero experience','#E8EDF2')};
+function start(){started=true;running=true;$('intro').style.display='none';$('play').textContent='Pause';banner(`SEASON ${season}`,`Match ${match} · three AI nations, zero experience`,'#E8EDF2')}
+$('go').onclick=start;
+const boot=d=>{init(d);let lt=performance.now(),ht=0;
+ function frame(t){const dt=Math.min(.05,(t-lt)/1000);lt=t;if(running)update(dt*(+$('spd').value));draw();drawTL();ht+=dt;if(ht>.25){ht=0;hud()}requestAnimationFrame(frame)}
+ hud();requestAnimationFrame(frame)};
+window.claude?.hot?.snapshot?.(()=>({season,match,w:NS?NS.map(n=>n.wins):[],champs,predC,predN,streak}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
