@@ -111,3 +111,26 @@ describe('match flow', () => {
     expect(types(events)).toContain('predictionResolved');
   });
 });
+
+describe('engine reset', () => {
+  it('starts a fresh game with the new seed and no learning', () => {
+    const engine = new Engine({ seed: 1 });
+    engine.begin();
+    engine.runMatch(2000);
+    expect(engine.state.nations.some((n) => n.wins > 0)).toBe(true);
+
+    engine.reset(77);
+    expect(engine.state.seed).toBe(77);
+    expect(engine.state.season).toBe(1);
+    expect(engine.state.match).toBe(1);
+    expect(engine.state.phase).toBe('playing');
+    expect(engine.state.champions).toEqual([]);
+    expect(engine.state.nations.every((n) => n.wins === 0)).toBe(true);
+
+    // Same seed as a brand-new engine -> the same war.
+    const fresh = new Engine({ seed: 77 });
+    engine.runUntil(() => false, 20);
+    fresh.runUntil(() => false, 20);
+    expect(engine.serialize()).toBe(fresh.serialize());
+  });
+});

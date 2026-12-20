@@ -6,7 +6,7 @@
 - [x] Phase 1: Simulation core (awaiting approval)
 - [x] Phase 2: Balance and determinism (option B approved and applied; awaiting phase approval)
 - [x] Phase 3: Renderer (awaiting approval)
-- [ ] Phase 4: UI panels
+- [x] Phase 4: UI panels
 - [ ] Phase 5: Broadcast polish
 - [ ] Phase 6: Phone and accessibility
 - [ ] Phase 7: Reports, learning, stats, settings
@@ -86,3 +86,17 @@
 ## Known bugs
 
 - None yet.
+
+
+## Phase 4 notes: UI panels
+
+- Built: intro overlay, scoreboard (momentum and under-attack bars, status chips, prediction buttons), caption bar, commentary (Rex and Dr. Lin), command channel, war rooms, season highlights, Hall of champions, legend, footer. Controls: Play/Pause, speed (0.5x to 8x), Sound toggle (state only), New season. Keys: Space, +/-, M, S.
+- The war starts only when the user clicks "Start the war".
+- Added `src/ui/dom.ts` (small shared DOM helpers); it is not in the B5.3 folder list.
+- Added `Engine.reset(seed)` for "New season".
+- Pulled forward from Phase 5: prediction picks and the S key (step to next notable event).
+- Commentary has one phrasing per event for now. Phase 5 adds at least 3 each.
+- Sound is a toggle only; the audio engine is Phase 5. Settings and Learn are Phase 7.
+- Momentum = decaying score: breaches up, evictions down, relaxes toward 0.5.
+- Tests: 94 unit, 5 e2e (full season at 8x watched to the champion crowning).
+- Screenshots: `docs/media/phase4-*.png`.

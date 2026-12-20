@@ -50,6 +50,14 @@ export class Stage {
     return this.layout;
   }
 
+  /** Forget all visual state (used when a new game starts). */
+  reset(): void {
+    this.effects.clear();
+    this.timeline.clear();
+    this.trails.clear();
+    this.camera.scale = 1;
+  }
+
   /** Reduced effects: no shake, zoom or glitch, fewer particles, slower scan line. */
   setReduced(reduced: boolean): void {
     this.camera.reduced = reduced;

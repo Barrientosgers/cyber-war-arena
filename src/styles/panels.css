@@ -1,1 +1,270 @@
-/* Panel styles: filled in by Phase 4. */
+/* Panels: scoreboard, lower third, intro overlay, commentary, war rooms, lists, legend. */
+
+/* Scoreboard */
+.sb {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+}
+.tm {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.tmh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.emb {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font: 700 16px var(--disp);
+  color: #070b10;
+  flex: none;
+}
+.tnm {
+  font: 600 18px var(--disp);
+}
+.wins {
+  margin-left: auto;
+  font: 700 30px/1 var(--disp);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  min-height: 26px;
+}
+.chip {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  color: var(--soft);
+}
+.ts {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 6px;
+}
+.nomargin {
+  margin: 0;
+}
+.dbar {
+  height: 6px;
+  background: var(--line);
+  border-radius: 3px;
+  margin-top: 5px;
+  overflow: hidden;
+}
+.dbar div {
+  height: 100%;
+  background: var(--red);
+  transition: width 0.4s;
+}
+.pick {
+  margin-top: 10px;
+  width: 100%;
+  min-height: 44px;
+  font-size: 13px;
+}
+.pick[hidden] {
+  display: none;
+}
+.pick.on {
+  background: var(--ink);
+  color: #070b10;
+  border-color: var(--ink);
+}
+.pick:disabled {
+  cursor: default;
+}
+
+/* Lower third and intro overlay (inside the stage) */
+.lower {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  min-height: 52px;
+}
+.tag {
+  font: 600 12px var(--disp);
+  padding: 4px 9px;
+  border-radius: 6px;
+  flex: none;
+  margin-top: 1px;
+}
+.cap-text {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.intro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 45%, rgba(7, 11, 16, 0.55), rgba(7, 11, 16, 0.95));
+}
+.intro[hidden] {
+  display: none;
+}
+.intro h2 {
+  font: 700 clamp(28px, 4.5vw, 44px) / 1.05 var(--disp);
+  margin: 0 0 10px;
+}
+.intro p {
+  color: var(--soft);
+  margin: 0 auto 20px;
+  max-width: 46ch;
+}
+.intro .tip {
+  margin: 14px auto 0;
+  font-size: 13px;
+}
+.go {
+  background: var(--ink);
+  color: #070b10;
+  border-color: var(--ink);
+  font-weight: 600;
+  padding: 0 22px;
+}
+
+/* Cards, commentary, command channel */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.card h3 {
+  font: 600 17px var(--disp);
+  margin: 0 0 8px;
+}
+.cast {
+  display: flex;
+  gap: 10px;
+  margin: 10px 0;
+}
+.av {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 600 12px var(--disp);
+  flex: none;
+}
+.cast p,
+.cmd p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.who {
+  font-size: 12px !important;
+  color: var(--mute);
+}
+.cmd {
+  display: flex;
+  gap: 9px;
+  margin: 9px 0;
+  align-items: flex-start;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  margin-top: 6px;
+}
+
+/* War rooms */
+.row2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin: 4px 0;
+}
+.row2 span:first-child {
+  flex: 0 0 46%;
+  color: var(--soft);
+}
+.bar {
+  flex: 1;
+  height: 7px;
+  background: var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.bar div {
+  height: 100%;
+  border-radius: 4px;
+}
+.lab {
+  font-size: 12px;
+  color: var(--mute);
+  margin: 12px 0 4px;
+}
+.ink {
+  color: var(--ink);
+}
+.letter {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  margin-right: 8px;
+  font: 700 12px var(--disp);
+  color: #070b10;
+  vertical-align: 1px;
+}
+
+/* Highlights, champions, legend */
+.hl {
+  display: flex;
+  gap: 9px;
+  font-size: 14px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.hl:last-child {
+  border-bottom: 0;
+}
+.muted0 {
+  margin: 0;
+}
+.leg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 8px 16px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.leg b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.leg-item {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.leg-item svg {
+  flex: none;
+  color: var(--soft);
+}

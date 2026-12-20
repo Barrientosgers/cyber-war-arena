@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// Smoke test: the page loads, draws something on the stage and logs no errors.
+// Smoke test: the page loads, shows the intro, draws something on the stage and logs no errors.
 // (The full desktop + phone E2E suite with screenshots is added in Phase 6.)
 for (const [name, viewport] of [
   ['desktop', { width: 1280, height: 800 }],
@@ -12,6 +12,8 @@ for (const [name, viewport] of [
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.setViewportSize(viewport);
     await page.goto('./?seed=6&speed=4');
+    await expect(page.getByRole('button', { name: 'Start the war' })).toBeVisible();
+    await page.getByRole('button', { name: 'Start the war' }).click();
     await page.waitForTimeout(2500);
 
     // The canvas has real content: the stage is not a single flat color.

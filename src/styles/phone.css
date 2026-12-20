@@ -1,8 +1,59 @@
-/* Phone overrides (stage geometry itself is handled in render/layout.ts). */
+/* Phone overrides (the stage geometry itself is handled in render/layout.ts). */
 @media (max-width: 640px) {
+  .sb {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tm {
+    padding: 8px;
+  }
+  .tmh {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .emb {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  .tnm {
+    font-size: 14px;
+  }
+  .wins {
+    font-size: 22px;
+  }
+  .chip:nth-child(n + 2) {
+    display: none;
+  }
+  .chip {
+    font-size: 11px;
+    padding: 2px 7px;
+  }
+  .ts {
+    font-size: 11px;
+  }
+  .pick {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .meta {
+    font-size: 13px;
+  }
   .ctl {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     width: 100%;
+  }
+  .ctl button,
+  .ctl select {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+  .cap-text {
+    font-size: 14px;
+  }
+  .intro h2 {
+    font-size: 28px;
   }
 }

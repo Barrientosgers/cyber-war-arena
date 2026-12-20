@@ -1,4 +1,4 @@
-// App entry point: creates the simulation engine and the stage, then runs the main loop.
+// App entry point: creates the simulation engine, the stage and the UI panels, then runs the loop.
 //
 // The loop gives the sim a whole number of FIXED steps each frame (see engine.ts). The speed
 // control and slow motion only change how many steps run per frame, never the step size.
@@ -17,19 +17,42 @@ import './styles/phone.css';
 
 import { Stage } from './render/stage';
 import { Engine } from './sim/engine';
+import type { EventType } from './sim/events';
+import { Rng } from './sim/rng';
+import { Champions } from './ui/champions';
+import { CommandChannel } from './ui/commandChannel';
+import { Commentary } from './ui/commentary';
+import { Controls, SPEEDS } from './ui/controls';
+import { byId } from './ui/dom';
+import { Highlights } from './ui/highlights';
+import { Intro } from './ui/intro';
+import { renderLegend } from './ui/legend';
+import { Scoreboard } from './ui/scoreboard';
+import { WarRooms } from './ui/warRooms';
 
 const MAX_STEPS_PER_FRAME = 40;
 const MAX_FRAME_SECONDS = 0.05;
+/** How often the DOM panels refresh (seconds of real time). */
+const PANEL_REFRESH_SECONDS = 0.25;
+/** "Step" runs the sim until one of these happens (or this many sim seconds pass). */
+const MAX_STEP_SECONDS = 10;
+const COMPANION_EVENTS = new Set<EventType>([
+  'thought',
+  'doctrineChosen',
+  'attackResolved',
+  'intelShared',
+  'predictionResolved',
+]);
 
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
+const randomSeed = (): number => Math.floor(Math.random() * 2 ** 31);
 
 async function boot(): Promise<void> {
   const params = new URLSearchParams(location.search);
-  const seed = Number(params.get('seed')) || Math.floor(Math.random() * 2 ** 31);
-  let speed = Number(params.get('speed')) || 1;
-  let running = true;
+  let seed = Number(params.get('seed')) || randomSeed();
+  let speed = SPEEDS.includes(Number(params.get('speed'))) ? Number(params.get('speed')) : 1;
+  let running = false;
+  let started = false;
+  let sound = false; // the sound engine arrives in Phase 5; the toggle and its state are ready
 
   // Canvas text needs the fonts to be loaded before the first frame.
   try {
@@ -46,27 +69,104 @@ async function boot(): Promise<void> {
   const engine = new Engine({ seed });
   const stage = new Stage(byId('stage'), byId('timeline'), engine);
   stage.setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  engine.begin();
 
-  const playButton = byId<HTMLButtonElement>('play');
-  const speedSelect = byId<HTMLSelectElement>('speed');
-  speedSelect.value = String(speed);
-  if (speedSelect.value !== String(speed)) speedSelect.value = '1';
-  playButton.onclick = (): void => {
-    running = !running;
-    playButton.textContent = running ? 'Pause' : 'Play';
-    playButton.setAttribute('aria-label', running ? 'Pause' : 'Play');
-  };
-  speedSelect.onchange = (): void => {
-    speed = Number(speedSelect.value);
+  // ---- Panels -----------------------------------------------------------------------------------
+  const commentary = new Commentary(
+    byId('casters'),
+    byId('lower'),
+    byId('liveRegion'),
+    engine,
+    new Rng(seed ^ 0x9e3779b9),
+  );
+  const commandChannel = new CommandChannel(byId('cmd'), engine);
+  const highlights = new Highlights(byId('hls'), engine);
+  const champions = new Champions(byId('champs'), engine);
+  const warRooms = new WarRooms(byId('warRooms'));
+  const scoreboard = new Scoreboard(
+    byId('scoreboard'),
+    { match: byId('matchLabel'), clock: byId('clock'), prediction: byId('predTxt') },
+    engine,
+    (id) => {
+      engine.predict(id);
+      scoreboard.update();
+    },
+  );
+  renderLegend(byId('legend'));
+
+  const refreshPanels = (): void => {
+    scoreboard.update();
+    warRooms.update(engine.state);
   };
 
-  const matchLabel = byId('matchLabel');
-  const clockLabel = byId('clock');
-  let labelTimer = 0;
+  // ---- Controls ---------------------------------------------------------------------------------
+  const startWar = (): void => {
+    if (started) return;
+    started = true;
+    running = true;
+    scoreboard.setStarted(true);
+    intro.hide();
+    controls.setRunning(true);
+    engine.begin();
+    refreshPanels();
+  };
+
+  const controls: Controls = new Controls(byId('controls'), {
+    togglePlay: () => {
+      if (!started) return startWar();
+      running = !running;
+      controls.setRunning(running);
+    },
+    setSpeed: (value) => {
+      speed = value;
+      controls.setSpeed(value);
+    },
+    toggleSound: () => {
+      sound = !sound;
+      controls.setSound(sound);
+    },
+    newSeason: () => {
+      seed = randomSeed();
+      engine.reset(seed);
+      stage.reset();
+      commentary.reset();
+      commandChannel.reset();
+      highlights.reset();
+      champions.render();
+      scoreboard.momentum.reset();
+      if (started) engine.begin();
+      refreshPanels();
+    },
+    step: () => {
+      if (!started) return;
+      // Pause, then run the sim until the next notable event.
+      running = false;
+      controls.setRunning(false);
+      let sawEvent = false;
+      const stop = engine.bus.onAny((e) => {
+        if (!COMPANION_EVENTS.has(e.type)) sawEvent = true;
+      });
+      let seconds = 0;
+      while (!sawEvent && seconds < MAX_STEP_SECONDS) {
+        engine.step();
+        seconds += engine.cfg.fixedDt;
+      }
+      stop();
+      stage.advance(0.2);
+      scoreboard.momentum.decay(seconds);
+      refreshPanels();
+    },
+  });
+  controls.setSpeed(speed);
+  controls.setSound(sound);
+  controls.setRunning(false);
+  const intro = new Intro(byId('stageBox'), startWar);
+  refreshPanels();
+
+  // ---- Main loop --------------------------------------------------------------------------------
+  const dt = engine.cfg.fixedDt;
   let budget = 0;
   let last = performance.now();
-  const dt = engine.cfg.fixedDt;
+  let refreshTimer = 0;
 
   function frame(now: number): void {
     const real = Math.min(MAX_FRAME_SECONDS, (now - last) / 1000);
@@ -85,16 +185,13 @@ async function boot(): Promise<void> {
       if (steps === MAX_STEPS_PER_FRAME) budget = 0;
     }
     stage.advance(simSeconds);
+    scoreboard.momentum.decay(simSeconds);
     stage.draw(now / 1000);
 
-    labelTimer += real;
-    if (labelTimer > 0.25) {
-      labelTimer = 0;
-      const s = engine.state;
-      matchLabel.textContent = `Season ${s.season} · Match ${s.match} of ${engine.cfg.seasonLength}`;
-      const minutes = Math.floor(s.clock / 60);
-      const seconds = Math.floor(s.clock % 60);
-      clockLabel.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    refreshTimer += real;
+    if (refreshTimer > PANEL_REFRESH_SECONDS) {
+      refreshTimer = 0;
+      refreshPanels();
     }
     requestAnimationFrame(frame);
   }

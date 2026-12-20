@@ -10,41 +10,107 @@
     />
   </head>
   <body>
-    <header class="hd wrap">
-      <div>
-        <h1>Cyber War <b>Arena</b></h1>
-        <p class="sub">
-          Three AI nations attack and defend each other's networks, learn from every battle and
-          build their own defenses.
-        </p>
-      </div>
-      <!-- Temporary controls for Phase 3; Phase 4 replaces them with the full header controls. -->
-      <div class="ctl">
-        <button id="play" type="button" aria-label="Pause">Pause</button>
-        <select id="speed" aria-label="Speed">
-          <option value="0.5">0.5×</option>
-          <option value="1" selected>1×</option>
-          <option value="2">2×</option>
-          <option value="4">4×</option>
-          <option value="8">8×</option>
-        </select>
+    <header>
+      <div class="wrap hd">
+        <div>
+          <h1>Cyber War <b>Arena</b></h1>
+          <p class="sub">
+            Three AI nations attack and defend each other's networks, learn from every battle and
+            build their own defenses. Pick a side, or just watch the war unfold.
+          </p>
+        </div>
+        <div class="ctl" id="controls">
+          <button id="play" type="button" aria-label="Play">Play</button>
+          <select id="speed" aria-label="Speed">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+            <option value="8">8×</option>
+          </select>
+          <button id="sound" type="button" aria-pressed="false">Sound off</button>
+          <button id="newSeason" type="button">New season</button>
+        </div>
       </div>
     </header>
 
-    <section class="wrap">
-      <div class="meta">
-        <span><b id="matchLabel">Season 1 · Match 1 of 7</b> · <span id="clock">00:00</span></span>
-      </div>
-      <div class="stage">
-        <canvas
-          id="stage"
-          aria-label="Map of three AI nations' networks with attacks flying between them"
-        ></canvas>
-        <canvas id="timeline" aria-label="Timeline of this match's events"></canvas>
-      </div>
-    </section>
+    <main>
+      <section class="wrap" aria-label="Scoreboard">
+        <div class="meta">
+          <span
+            ><b id="matchLabel">Season 1 · Match 1 of 7</b> · <span id="clock">00:00</span></span
+          >
+          <span id="predTxt">Predict the winner in the first 12 seconds of each match</span>
+        </div>
+        <div class="sb" id="scoreboard"></div>
+      </section>
 
-    <footer class="wrap foot">Everything is simulated. No real systems are attacked.</footer>
+      <section class="wrap" aria-label="Battlefield">
+        <div class="stage" id="stageBox">
+          <canvas
+            id="stage"
+            aria-label="Map of three AI nations' networks with attacks flying between them"
+          ></canvas>
+          <canvas id="timeline" aria-label="Timeline of this match's events"></canvas>
+          <div class="lower" id="lower"></div>
+        </div>
+        <p class="sr-only" id="liveRegion" aria-live="polite" aria-atomic="true"></p>
+      </section>
+
+      <section class="wrap grid" aria-label="Commentary">
+        <div class="card">
+          <h3>Commentary</h3>
+          <div id="casters"></div>
+        </div>
+        <div class="card">
+          <h3>Command channel</h3>
+          <p class="ts nomargin">What each AI is thinking as it adapts</p>
+          <div id="cmd"></div>
+        </div>
+      </section>
+
+      <section class="wrap" aria-label="War rooms">
+        <h2 class="sec">War rooms</h2>
+        <p class="ts nomargin">
+          Each nation's doctrine, favorite weapons, and the defenses it has built from what it
+          caught
+        </p>
+        <div class="ars" id="warRooms"></div>
+      </section>
+
+      <section class="wrap grid" aria-label="Highlights and champions">
+        <div class="card">
+          <h3>Season highlights</h3>
+          <div id="hls"></div>
+        </div>
+        <div class="card">
+          <h3>Hall of champions</h3>
+          <div id="champs"></div>
+        </div>
+      </section>
+
+      <section class="wrap" aria-label="Legend">
+        <div class="card legend">
+          <h3>How to read the battlefield</h3>
+          <div id="legend"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap foot">
+      <p>
+        Everything is simulated. No real systems are attacked. Techniques are modeled on MITRE
+        ATT&amp;CK, and the AI agents only make moves inside this game.
+      </p>
+      <p class="links">
+        <a href="https://github.com/Barrientosgers/cyber-war-arena">GitHub</a>
+        <a href="https://attack.mitre.org/">MITRE ATT&amp;CK</a>
+      </p>
+      <p class="keys">
+        Keys: <kbd>Space</kbd> play/pause · <kbd>+</kbd>/<kbd>−</kbd> speed · <kbd>M</kbd> sound ·
+        <kbd>S</kbd> step
+      </p>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

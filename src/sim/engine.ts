@@ -68,6 +68,14 @@ export class Engine {
     if (!options.state) chooseDoctrines(this.ctx);
   }
 
+  /** Start over with a brand-new game (new seed, untrained nations). Call begin() afterwards. */
+  reset(seed: number): void {
+    this.rng = new Rng(seed);
+    this.state = createInitialState(seed, this.cfg, this.rng);
+    this.ctx = { state: this.state, rng: this.rng, cfg: this.cfg, bus: this.bus };
+    chooseDoctrines(this.ctx);
+  }
+
   /** Announce the first match (emits events so listeners can show doctrines, intro lines...). */
   begin(): void {
     announceMatch(this.ctx);

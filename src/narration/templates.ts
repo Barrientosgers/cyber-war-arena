@@ -1,15 +1,21 @@
 // Turning simulation events into words. The sim only emits structured events; this file makes the
 // text. That is what lets Phase 9 swap in a different narrator without touching the rules.
 //
-// Phase 1 only needs the nations' own "thoughts" (command channel). Rex and Dr. Lin's commentary
-// templates are added in Phase 5.
+// Three kinds of output:
+//  - nation thoughts (command channel),
+//  - Rex / Dr. Lin commentary and the lower-third caption (one phrasing each for now; Phase 5 adds
+//    variety), and
+//  - highlight lines for the season highlights list.
+// Chance rates for commentary use the narration's own random source, never the sim's, so changing
+// the words can never change who wins.
 
 import { nationDef } from '../sim/config';
 import { DOCTRINES } from '../sim/data/doctrines';
 import { NODES } from '../sim/data/network';
 import { TECHNIQUES } from '../sim/data/techniques';
-import type { EventOf } from '../sim/events';
-import type { Thought } from '../sim/events';
+import type { EventOf, SimEvent, Thought } from '../sim/events';
+import { chance } from '../sim/rng';
+import type { Random } from '../sim/rng';
 import type { NationId } from '../sim/types';
 
 const name = (id: NationId): string => nationDef(id).name;
@@ -57,4 +63,283 @@ export function thoughtText(thought: Thought): string {
 export function doctrineText(event: EventOf<'doctrineChosen'>): string {
   const doctrine = DOCTRINES[event.doctrine];
   return `Doctrine for match ${event.match}: ${doctrine.name}. ${doctrine.motto}`;
+}
+
+/** A line spoken by one of the two commentators. */
+export interface CastLine {
+  who: 'rex' | 'lin';
+  text: string;
+}
+
+export interface NarrationContext {
+  /** Narration's own dice (not the sim's). */
+  rng: Random;
+  /** Who is this nation allied with right now? */
+  allyOf(id: NationId): NationId | null;
+}
+
+/** The text of the command channel for a `thought` or `doctrineChosen` event, else null. */
+export function commandLine(e: SimEvent): { nation: NationId; text: string } | null {
+  if (e.type === 'thought') return { nation: e.nation, text: thoughtText(e.thought) };
+  if (e.type === 'doctrineChosen') return { nation: e.nation, text: doctrineText(e) };
+  return null;
+}
+
+/** Rex (play-by-play) and Dr. Lin (security analyst) react to events. */
+export function commentary(e: SimEvent, c: NarrationContext): CastLine[] {
+  const rex = (text: string): CastLine => ({ who: 'rex', text });
+  const lin = (text: string): CastLine => ({ who: 'lin', text });
+  switch (e.type) {
+    case 'matchStarted':
+      if (e.season === 1 && e.match === 1) {
+        return [
+          rex(
+            'Welcome to the Cyber War Arena! Aurora, Ember and Nyx. Three AI nations, zero experience, one network war.',
+          ),
+          lin(
+            'Each nation picks a doctrine every match and learns which attacks and defenses work. With three players, watch for alliances.',
+          ),
+        ];
+      }
+      return [];
+    case 'honeypotTrap':
+      return chance(c.rng, 0.6)
+        ? [
+            lin(
+              `A honeypot! ${name(e.attacker)} attacked a fake server, and ${name(e.defender)} just learned exactly how its ${TECHNIQUES[e.tech].name} works.`,
+            ),
+          ]
+        : [];
+    case 'ransomRestored':
+      return [
+        rex(`Ransomware DENIED! ${name(e.defender)} just restored from backups!`),
+        lin('This is why backups matter: ransomware only works if you cannot restore.'),
+      ];
+    case 'breach': {
+      const attacker = name(e.attacker);
+      const defender = name(e.defender);
+      if (e.tech === 'zeroday') {
+        return [
+          rex(`A ZERO-DAY! Nobody saw that coming, not even ${defender}!`),
+          lin(
+            'Zero-days are rare and precious. Once used and spotted, they are patched, so nations save them for big moments.',
+          ),
+        ];
+      }
+      if (e.target === 'dc') {
+        return [
+          rex(`THE DOMAIN CONTROLLER! ${attacker} has the keys to ${defender}'s kingdom!`),
+          lin(
+            'With the domain controller, an attacker can sign in as almost anyone. The crown jewels are one step away.',
+          ),
+        ];
+      }
+      if (e.target === 'db') {
+        return [
+          rex(`${attacker} is in the vault! Exfiltrate or ransomware? Can ${defender} stop it?!`),
+        ];
+      }
+      if (chance(c.rng, 0.3)) {
+        const who = chance(c.rng, 0.5) ? 'rex' : 'lin';
+        const tech = TECHNIQUES[e.tech];
+        const text = chance(c.rng, 0.5)
+          ? `${attacker} lands ${tech.name} on ${defender}'s ${NODES[e.target].name}!`
+          : `That's ${tech.name}: ${tech.how}.`;
+        return [{ who, text }];
+      }
+      return [];
+    }
+    case 'detected': {
+      // Without an ally to warn, Dr. Lin sometimes explains how defenders catch the technique.
+      const hasAlly = c.allyOf(e.defender) !== null && e.tech !== 'zeroday';
+      return !hasAlly && chance(c.rng, 0.22) ? [lin(TECHNIQUES[e.tech].det)] : [];
+    }
+    case 'evicted':
+      if (e.by === 'detection' && chance(c.rng, 0.4)) {
+        return [
+          rex(
+            e.anchorSaved
+              ? `${name(e.defender)} kicked ${name(e.attacker)} out, but persistence brought them right back!`
+              : `${name(e.defender)} spotted ${name(e.attacker)} and threw them out of the ${NODES[e.node].name}!`,
+          ),
+        ];
+      }
+      return [];
+    case 'intelShared':
+      return chance(c.rng, 0.35)
+        ? [
+            lin(
+              `Threat intel sharing: ${name(e.from)} caught ${TECHNIQUES[e.tech].name} and warned its ally ${name(e.to)}, who hardened too.`,
+            ),
+          ]
+        : [];
+    case 'credentialsRotated':
+      return e.evicted > 0 && chance(c.rng, 0.5)
+        ? [
+            lin(
+              'Rotating credentials makes stolen passwords and hashes worthless. It is disruptive, but it works.',
+            ),
+          ]
+        : [];
+    case 'newVersion':
+      return [
+        rex(`WHAT?! ${name(e.attacker)} just invented ${TECHNIQUES[e.tech].name} v${e.version}!`),
+      ];
+    case 'allianceFormed':
+      return [
+        lin(
+          'An alliance! Allies share threat intelligence: when one catches an attack, the other hardens against it too.',
+        ),
+      ];
+    case 'betrayal':
+      return [
+        rex(`BETRAYAL! ${name(e.betrayer)} just stabbed ${name(e.victim)} in the back!`),
+        lin(
+          'An insider threat: a trusted partner who knows your defenses. One of the hardest attacks to stop.',
+        ),
+      ];
+    case 'matchWon':
+      return [
+        rex(`IT'S OVER! ${name(e.winner)} takes ${name(e.loser)}'s crown jewels!`),
+        lin(
+          `Watch the kill chain replay: ${e.steps.length} steps. ${name(e.loser)} could have stopped everything at step one.`,
+        ),
+      ];
+    case 'predictionResolved':
+      return e.correct ? [rex(`And you called it! Your prediction streak is ${e.streak}.`)] : [];
+    case 'seasonWon':
+      return [
+        rex(`${name(e.champion)} are your Season ${e.season} champions!`),
+        lin(
+          'Next season they all keep what they learned. Veterans fight smarter, and the arms race gets fiercer.',
+        ),
+      ];
+    default:
+      return [];
+  }
+}
+
+/** The lower-third caption: a colored tag and one sentence about the latest notable event. */
+export interface Caption {
+  tag: string;
+  color: string;
+  text: string;
+}
+
+export function caption(e: SimEvent): Caption | null {
+  const color = (id: NationId): string => nationDef(id).color;
+  const pct = (v: number): number => Math.round(v * 100);
+  switch (e.type) {
+    case 'honeypotTrap':
+      return {
+        tag: 'Honeypot',
+        color: color(e.defender),
+        text: `${name(e.attacker)}'s ${TECHNIQUES[e.tech].name} hit ${name(e.defender)}'s decoy server. ${name(e.defender)} studied the attack and hardened against it.`,
+      };
+    case 'ransomRestored':
+      return {
+        tag: 'Backups',
+        color: color(e.defender),
+        text: `${name(e.attacker)} encrypted ${name(e.defender)}'s crown jewels, but ${name(e.defender)} restored everything from backups.`,
+      };
+    case 'evasion':
+      return {
+        tag: 'Evasion',
+        color: color(e.attacker),
+        text: `${name(e.attacker)} used Defense evasion inside ${name(e.defender)}: ${TECHNIQUES.evade.how}. ${name(e.defender)}'s defense against ${TECHNIQUES[e.blinded].name} dropped to ${pct(e.level)}%.`,
+      };
+    case 'persistence':
+      return {
+        tag: 'Persistence',
+        color: color(e.attacker),
+        text: `${name(e.attacker)} planted persistence on ${name(e.defender)}'s ${NODES[e.node].name}: ${TECHNIQUES.persist.how}.`,
+      };
+    case 'breach': {
+      const t = TECHNIQUES[e.tech];
+      const version = e.version > 1 ? ` v${e.version}` : '';
+      return {
+        tag: 'Breach',
+        color: color(e.attacker),
+        text: `${name(e.attacker)} → ${name(e.defender)}'s ${NODES[e.target].name} · ${t.name}${version} (MITRE ${t.mitre}): ${t.how}.`,
+      };
+    }
+    case 'blocked': {
+      const version = e.version > 1 ? ` v${e.version}` : '';
+      return {
+        tag: 'Blocked',
+        color: color(e.defender),
+        text: `${name(e.defender)} blocked ${name(e.attacker)}'s ${TECHNIQUES[e.tech].name}${version} on its ${NODES[e.target].name}. Defense against it: ${pct(e.defense)}%.`,
+      };
+    }
+    case 'evicted':
+      if (e.by !== 'hunt') return null;
+      return {
+        tag: 'Threat hunt',
+        color: color(e.defender),
+        text: e.anchorSaved
+          ? `${name(e.defender)} found ${name(e.attacker)}'s persistence on its ${NODES[e.node].name} and removed it.`
+          : `${name(e.defender)} hunted down ${name(e.attacker)} on its ${NODES[e.node].name} and threw them out.`,
+      };
+    case 'segmented':
+      return {
+        tag: 'Segmentation',
+        color: color(e.nation),
+        text: `${name(e.nation)} cut the link between its file server and crown jewels. Attackers must go through the domain controller now.`,
+      };
+    case 'credentialsRotated':
+      return e.evicted > 0
+        ? {
+            tag: 'Credential reset',
+            color: color(e.nation),
+            text: `${name(e.nation)} rotated every password. Stolen credentials stopped working, and attackers lost ${e.evicted} machine${e.evicted > 1 ? 's' : ''}.`,
+          }
+        : null;
+    case 'matchWon':
+      return {
+        tag: 'Match over',
+        color: color(e.winner),
+        text: `${name(e.winner)} won. Kill chain: ${e.steps.map((s) => `${NODES[s.node].name} (${TECHNIQUES[s.tech].name})`).join(' → ')}.`,
+      };
+    default:
+      return null;
+  }
+}
+
+/** One line for the season highlights list (the UI adds the "S1 M2 · " prefix), or null. */
+export function highlight(e: SimEvent): { text: string; color: string } | null {
+  const color = (id: NationId): string => nationDef(id).color;
+  switch (e.type) {
+    case 'ransomRestored':
+      return { text: `${name(e.defender)} beat ransomware with backups`, color: color(e.defender) };
+    case 'breach':
+      if (e.tech === 'zeroday') {
+        return {
+          text: `${name(e.attacker)} burned a zero-day on ${name(e.defender)}`,
+          color: '#F87171',
+        };
+      }
+      if (e.target === 'dc') {
+        return {
+          text: `${name(e.attacker)} breached ${name(e.defender)}'s domain controller`,
+          color: color(e.attacker),
+        };
+      }
+      return null;
+    case 'newVersion':
+      return {
+        text: `${name(e.attacker)} invented ${TECHNIQUES[e.tech].name} v${e.version}`,
+        color: '#C4B5FD',
+      };
+    case 'allianceFormed':
+      return { text: `${name(e.a)} and ${name(e.b)} formed an alliance`, color: '#E8EDF2' };
+    case 'betrayal':
+      return { text: `${name(e.betrayer)} betrayed ${name(e.victim)}`, color: color(e.betrayer) };
+    case 'matchWon':
+      return {
+        text: `${name(e.winner)} ${e.how === 'ransom' ? 'held' : 'stole'} ${name(e.loser)}'s crown jewels${e.how === 'ransom' ? ' for ransom' : ''}`,
+        color: color(e.winner),
+      };
+    default:
+      return null;
+  }
 }
