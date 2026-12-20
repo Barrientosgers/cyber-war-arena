@@ -313,7 +313,7 @@ export interface Caption {
   text: string;
 }
 
-export function caption(e: SimEvent): Caption | null {
+export function caption(e: SimEvent, showMitre = true): Caption | null {
   const color = (id: NationId): string => nationDef(id).color;
   const pct = (v: number): number => Math.round(v * 100);
   switch (e.type) {
@@ -347,7 +347,7 @@ export function caption(e: SimEvent): Caption | null {
       return {
         tag: 'Breach',
         color: color(e.attacker),
-        text: `${name(e.attacker)} → ${name(e.defender)}'s ${NODES[e.target].name} · ${t.name}${version} (MITRE ${t.mitre}): ${t.how}.`,
+        text: `${name(e.attacker)} → ${name(e.defender)}'s ${NODES[e.target].name} · ${t.name}${version} ${showMitre ? ` (MITRE ${t.mitre})` : ''}: ${t.how}.`,
       };
     }
     case 'blocked': {

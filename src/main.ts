@@ -21,6 +21,7 @@ import { Engine } from './sim/engine';
 import type { EventType } from './sim/events';
 import { Rng } from './sim/rng';
 import { clearGame, loadGame, loadPrefs, saveGame } from './storage/save';
+import { applyEvent, clearStats, loadStats, recordDoctrines, saveStats } from './storage/stats';
 import { Champions } from './ui/champions';
 import { ChampionScreen } from './ui/championScreen';
 import { CommandChannel } from './ui/commandChannel';
@@ -29,10 +30,15 @@ import { Controls, SPEEDS } from './ui/controls';
 import { byId } from './ui/dom';
 import { Highlights } from './ui/highlights';
 import { Intro } from './ui/intro';
+import { renderLearn } from './ui/learn';
 import { renderLegend } from './ui/legend';
+import { MatchRecorder, ReportDialog } from './ui/report';
 import { ReplaySkip } from './ui/replaySkip';
 import { Scoreboard } from './ui/scoreboard';
+import { SettingsDialog } from './ui/settings';
+import { renderStats } from './ui/stats';
 import { describeStage } from './ui/stageDescription';
+import { Views } from './ui/views';
 import { WarRooms } from './ui/warRooms';
 
 const MAX_STEPS_PER_FRAME = 40;
@@ -70,6 +76,12 @@ async function boot(): Promise<void> {
     : prefs.speed;
   let running = false;
   let started = false;
+  // Settings the viewer can change (saved together with the game).
+  let volume = prefs.volume;
+  let reducedEffects = prefs.reducedEffects;
+  let showMitre = prefs.showMitre;
+  /** Set while "Reset everything" is wiping storage, so nothing saves over the wipe. */
+  let resetting = false;
 
   // Canvas text needs the fonts to be loaded before the first frame.
   try {
@@ -85,12 +97,15 @@ async function boot(): Promise<void> {
 
   const engine = saved ? new Engine({ state: saved.state }) : new Engine({ seed });
   const sound = new Sound(engine);
-  sound.setVolume(prefs.volume);
+  sound.setVolume(volume);
   const stage = new Stage(byId('stage'), byId('timeline'), engine);
-  // Follow the system "reduce motion" setting, including when it changes while the page is open.
+  // Reduced effects follow the system "reduce motion" setting (even when it changes while the page
+  // is open), or the viewer's own Settings switch.
   const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  stage.setReduced(reducedQuery.matches);
-  reducedQuery.addEventListener('change', () => stage.setReduced(reducedQuery.matches));
+  const applyReduced = (): void => stage.setReduced(reducedQuery.matches || reducedEffects);
+  applyReduced();
+  reducedQuery.addEventListener('change', applyReduced);
+  stage.showMitre = showMitre;
 
   // ---- Panels -----------------------------------------------------------------------------------
   const commentary = new Commentary(
@@ -101,7 +116,43 @@ async function boot(): Promise<void> {
     new Rng(seed ^ 0x9e3779b9),
   );
   const commandChannel = new CommandChannel(byId('cmd'), engine);
-  const highlights = new Highlights(byId('hls'), engine);
+  const recorder = new MatchRecorder(engine);
+  const stats = loadStats();
+  engine.bus.onAny((event) => {
+    applyEvent(stats, event);
+    if (event.type === 'matchWon' || event.type === 'seasonWon') persistStats();
+  });
+  recorder.onReport((report) => recordDoctrines(stats, report.doctrines, report.winner));
+  const reportDialog = new ReportDialog(() => {
+    // Closing a report resumes the war if it was running when the report was opened.
+    if (resumeAfterModal) {
+      resumeAfterModal = false;
+      running = true;
+      controls.setRunning(true);
+    }
+  });
+  reportDialog.setShowMitre(showMitre);
+  /** True when a report or page paused a running war, so closing it can resume the war. */
+  let resumeAfterModal = false;
+  const pauseForModal = (): void => {
+    if (running) {
+      resumeAfterModal = true;
+      running = false;
+      controls.setRunning(false);
+    }
+  };
+  const openReport = (id: number): void => {
+    const report = recorder.get(id);
+    if (!report) return;
+    pauseForModal();
+    reportDialog.open(report);
+  };
+  const highlights = new Highlights(
+    byId('hls'),
+    engine,
+    () => recorder.reports[0]?.id ?? null,
+    openReport,
+  );
   const champions = new Champions(byId('champs'), engine);
   const warRooms = new WarRooms(byId('warRooms'));
   const scoreboard = new Scoreboard(
@@ -115,20 +166,40 @@ async function boot(): Promise<void> {
   );
   renderLegend(byId('legend'));
   const championScreen = new ChampionScreen(byId('stageBox'), engine, () => engine.skipChampion());
-  const replaySkip = new ReplaySkip(byId('stageBox'), () => engine.skipIntermission());
+  const replaySkip = new ReplaySkip(
+    byId('stageBox'),
+    () => engine.skipIntermission(),
+    () => {
+      const latest = recorder.reports[0];
+      if (latest) openReport(latest.id);
+    },
+  );
 
   /** Save the game and the viewer's preferences (not for fixed-seed links, or before the start). */
   const persist = (): void => {
-    if (fixedSeed || !started) return;
-    saveGame(engine.state, { speed, sound: sound.enabled, volume: prefs.volume });
+    if (fixedSeed || !started || resetting) return;
+    saveGame(engine.state, {
+      speed,
+      sound: sound.enabled,
+      volume,
+      reducedEffects,
+      showMitre,
+    });
   };
+  /** Statistics are saved at the end of each match (not for fixed-seed links). */
+  function persistStats(): void {
+    if (!fixedSeed && !resetting) saveStats(stats);
+  }
   engine.bus.onAny((event) => {
     if (event.type === 'matchStarted') persist();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) persist();
   });
-  window.addEventListener('pagehide', persist);
+  window.addEventListener('pagehide', () => {
+    persist();
+    persistStats();
+  });
 
   const stageCanvas = byId('stage');
   let stageText = '';
@@ -162,8 +233,74 @@ async function boot(): Promise<void> {
     refreshPanels();
   };
 
+  /** Start a brand-new game with this seed (used by "New season" and by the Settings seed box). */
+  const startSeason = (newSeed: number): void => {
+    seed = newSeed;
+    if (!fixedSeed) clearGame();
+    engine.reset(seed);
+    championScreen.hide();
+    stage.reset();
+    commentary.reset();
+    commandChannel.reset();
+    highlights.reset();
+    recorder.reset();
+    champions.render();
+    scoreboard.momentum.reset();
+    if (started) engine.begin();
+    refreshPanels();
+  };
+
+  // ---- Settings ---------------------------------------------------------------------------------
+  const settingsValues = () => ({
+    seed: engine.state.seed,
+    speed,
+    volume,
+    reducedEffects,
+    showMitre,
+  });
+  const settings = new SettingsDialog({
+    applySeed: (value) => startSeason(value),
+    setSpeed: (value) => {
+      speed = value;
+      controls.setSpeed(value);
+      persist();
+    },
+    setVolume: (value) => {
+      volume = value;
+      sound.setVolume(value);
+      persist();
+    },
+    setReducedEffects: (on) => {
+      reducedEffects = on;
+      applyReduced();
+      persist();
+    },
+    setShowMitre: (on) => {
+      showMitre = on;
+      stage.showMitre = on;
+      commentary.showMitre = on;
+      reportDialog.setShowMitre(on);
+      persist();
+    },
+    shareLink: () => {
+      const link = new URL(location.href);
+      link.search = `?seed=${engine.state.seed}&speed=${speed}`;
+      link.hash = '';
+      return link.toString();
+    },
+    resetEverything: () => {
+      resetting = true;
+      clearGame();
+      clearStats();
+      location.assign(location.pathname);
+    },
+  });
+  commentary.showMitre = showMitre;
+  const openSettings = (): void => settings.open(settingsValues());
+
   const controls: Controls = new Controls(byId('controls'), {
     togglePlay: () => {
+      if (views.open) return;
       if (!started) return startWar();
       running = !running;
       controls.setRunning(running);
@@ -178,22 +315,10 @@ async function boot(): Promise<void> {
       controls.setSound(sound.enabled);
       persist();
     },
-    newSeason: () => {
-      seed = randomSeed();
-      if (!fixedSeed) clearGame();
-      engine.reset(seed);
-      championScreen.hide();
-      stage.reset();
-      commentary.reset();
-      commandChannel.reset();
-      highlights.reset();
-      champions.render();
-      scoreboard.momentum.reset();
-      if (started) engine.begin();
-      refreshPanels();
-    },
+    newSeason: () => startSeason(randomSeed()),
+    openSettings: () => openSettings(),
     step: () => {
-      if (!started) return;
+      if (!started || views.open) return;
       // Pause, then run the sim until the next notable event.
       running = false;
       controls.setRunning(false);
@@ -215,6 +340,24 @@ async function boot(): Promise<void> {
   controls.setSpeed(speed);
   controls.setSound(false);
   controls.setRunning(false);
+
+  // ---- Learn and Stats pages ---------------------------------------------------------------------
+  const views = new Views(
+    byId('home'),
+    byId('view'),
+    byId('viewContent'),
+    byId('controls'),
+    { learn: renderLearn, stats: (root) => renderStats(root, stats) },
+    (open) => {
+      // The war pauses while a page is open, and carries on when the viewer comes back.
+      if (open) pauseForModal();
+      else if (resumeAfterModal && !reportDialog.isOpen) {
+        resumeAfterModal = false;
+        running = true;
+        controls.setRunning(true);
+      }
+    },
+  );
   const resumeLabel = saved
     ? `Season ${saved.state.season} · Match ${saved.state.match} of ${engine.cfg.seasonLength}`
     : null;

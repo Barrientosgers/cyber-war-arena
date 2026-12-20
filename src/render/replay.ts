@@ -22,6 +22,7 @@ export function drawReplay(
   layout: Layout,
   result: MatchResult,
   elapsed: number,
+  showMitre = true,
 ): void {
   const { width, height } = layout;
   const color = nationDef(result.winner).color;
@@ -64,7 +65,7 @@ export function drawReplay(
     ctx.fillStyle = last ? color : '#B8C3CE';
     const tech = TECHNIQUES[step.tech];
     ctx.fillText(
-      `${i + 1}. ${NODES[step.node].name} · ${tech.name} (${tech.mitre})`,
+      `${i + 1}. ${NODES[step.node].name} · ${tech.name}${showMitre ? ` (${tech.mitre})` : ''}`,
       16,
       50 + i * 19,
     );

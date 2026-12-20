@@ -19,6 +19,10 @@
             Three AI nations attack and defend each other's networks, learn from every battle and
             build their own defenses. Pick a side, or just watch the war unfold.
           </p>
+          <nav class="nav" aria-label="Pages">
+            <a href="#learn">Learn</a>
+            <a href="#stats">Stats</a>
+          </nav>
         </div>
         <div class="ctl" id="controls">
           <button id="play" type="button" aria-label="Play">Play</button>
@@ -30,12 +34,14 @@
             <option value="8">8×</option>
           </select>
           <button id="sound" type="button" aria-pressed="false">Sound off</button>
+          <button id="step" type="button" aria-label="Step to the next event">Step</button>
           <button id="newSeason" type="button">New season</button>
+          <button id="settings" type="button" aria-haspopup="dialog">Settings</button>
         </div>
       </div>
     </header>
 
-    <main>
+    <main id="home">
       <section class="wrap" aria-label="Scoreboard">
         <div class="meta">
           <span
@@ -99,12 +105,19 @@
       </section>
     </main>
 
+    <section class="wrap view" id="view" aria-label="Details" hidden>
+      <p class="back"><a href="#">← Back to the war</a></p>
+      <div id="viewContent"></div>
+    </section>
+
     <footer class="wrap foot">
       <p>
         Everything is simulated. No real systems are attacked. Techniques are modeled on MITRE
         ATT&amp;CK, and the AI agents only make moves inside this game.
       </p>
       <p class="links">
+        <a href="#learn">Learn</a>
+        <a href="#stats">Stats</a>
         <a href="https://github.com/Barrientosgers/cyber-war-arena">GitHub</a>
         <a href="https://attack.mitre.org/">MITRE ATT&amp;CK</a>
       </p>

@@ -16,9 +16,19 @@ export interface Prefs {
   speed: number;
   sound: boolean;
   volume: number;
+  /** Extra "reduced effects" on top of the system setting (no shake, zoom or glitch). */
+  reducedEffects: boolean;
+  /** Show MITRE ATT&CK IDs in captions, the replay and reports. */
+  showMitre: boolean;
 }
 
-export const DEFAULT_PREFS: Prefs = { speed: 1, sound: false, volume: 1 };
+export const DEFAULT_PREFS: Prefs = {
+  speed: 1,
+  sound: false,
+  volume: 1,
+  reducedEffects: false,
+  showMitre: true,
+};
 
 export interface LoadedGame {
   state: GameState;
@@ -65,6 +75,9 @@ export function cleanPrefs(value: unknown): Prefs {
     speed: isNumber(v.speed) && speeds.includes(v.speed) ? v.speed : DEFAULT_PREFS.speed,
     sound: typeof v.sound === 'boolean' ? v.sound : DEFAULT_PREFS.sound,
     volume: isNumber(v.volume) ? Math.min(1, Math.max(0, v.volume)) : DEFAULT_PREFS.volume,
+    reducedEffects:
+      typeof v.reducedEffects === 'boolean' ? v.reducedEffects : DEFAULT_PREFS.reducedEffects,
+    showMitre: typeof v.showMitre === 'boolean' ? v.showMitre : DEFAULT_PREFS.showMitre,
   };
 }
 

@@ -26,8 +26,7 @@ test.describe('phone layout and accessibility', () => {
           .filter(({ box }) => box.height < 44 || box.width < 44)
           .map(({ name, box }) => `${name} ${Math.round(box.width)}x${Math.round(box.height)}`),
       );
-      // Inline links in the footer text are exempt from the 44 px rule (WCAG allows inline links).
-      expect(small.filter((s) => !/^(GitHub|MITRE ATT&CK)/.test(s))).toEqual([]);
+      expect(small).toEqual([]);
 
       const stage = await page.locator('#stage').boundingBox();
       expect(stage?.width).toBeGreaterThan(Math.min(width * 0.8, 1000));

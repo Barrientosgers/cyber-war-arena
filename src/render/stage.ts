@@ -65,6 +65,9 @@ export class Stage {
     this.camera.scale = 1;
   }
 
+  /** Show MITRE IDs in the replay overlay. */
+  showMitre = true;
+
   /** Reduced effects: no shake, zoom or glitch, fewer particles, slower scan line. */
   setReduced(reduced: boolean): void {
     this.camera.reduced = reduced;
@@ -308,7 +311,7 @@ export class Stage {
     const elapsed =
       state.phase === 'intermission' ? this.engine.cfg.intermissionSeconds - state.phaseTimer : 0;
     const replaying = result !== null && replayVisible(elapsed);
-    if (result && replaying) drawReplay(ctx, layout, result, elapsed);
+    if (result && replaying) drawReplay(ctx, layout, result, elapsed, this.showMitre);
     if (!replaying) this.effects.drawBanner(ctx, W, H);
 
     this.timeline.draw(this.timelineCtx, this.timelineCanvas.clientWidth || W, state.clock);

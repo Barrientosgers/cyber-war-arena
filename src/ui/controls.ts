@@ -9,6 +9,7 @@ export interface ControlHandlers {
   toggleSound(): void;
   newSeason(): void;
   step(): void;
+  openSettings(): void;
 }
 
 export class Controls {
@@ -25,11 +26,15 @@ export class Controls {
     this.speed = root.querySelector('#speed') as HTMLSelectElement;
     this.sound = root.querySelector('#sound') as HTMLButtonElement;
     const newSeason = root.querySelector('#newSeason') as HTMLButtonElement;
+    const step = root.querySelector('#step') as HTMLButtonElement;
+    const settings = root.querySelector('#settings') as HTMLButtonElement;
 
     this.play.addEventListener('click', () => handlers.togglePlay());
     this.speed.addEventListener('change', () => handlers.setSpeed(Number(this.speed.value)));
     this.sound.addEventListener('click', () => handlers.toggleSound());
     newSeason.addEventListener('click', () => handlers.newSeason());
+    step.addEventListener('click', () => handlers.step());
+    settings.addEventListener('click', () => handlers.openSettings());
     document.addEventListener('keydown', (event) => this.onKey(event));
   }
 
@@ -50,6 +55,8 @@ export class Controls {
 
   private onKey(event: KeyboardEvent): void {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    // Dialogs (settings, reports) own the keyboard while they are open.
+    if (document.querySelector('dialog[open]')) return;
     const target = event.target as HTMLElement;
     const typing = target.matches('input, textarea') || target.isContentEditable;
     if (typing) return;

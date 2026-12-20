@@ -9,7 +9,7 @@
 - [x] Phase 4: UI panels
 - [x] Phase 5: Broadcast polish
 - [x] Phase 6: Phone and accessibility
-- [ ] Phase 7: Reports, learning, stats, settings
+- [x] Phase 7: Reports, learning, stats, settings
 - [ ] Phase 8: Veteran agents
 - [ ] Phase 9: Ollama (stretch)
 - [ ] Phase 10: Launch
@@ -125,3 +125,19 @@
 - **Layout fixes:** banner text shrinks to fit narrow stages (was clipped at 360 px); the scoreboard is always one row of three nations from 641 px up (it wrapped 2+1 at 768 px).
 - **Not done yet:** the "Reduced effects" toggle in Settings (Phase 7) will use the same switch as the system setting.
 - Tests: 109 unit, 21 e2e. Screenshots: `docs/media/phase6-{360,390,768,1280,1920}.png`.
+
+
+## Phase 7 notes: reports, learning, stats, settings
+
+- **After-action report** (`src/ui/report.ts`): `MatchRecorder` listens to the event bus and builds one report per finished match (winner, how, duration, doctrines, kill chain with MITRE IDs and the plain-English `how`, a table of every technique used, the losing nation's key defensive moves and whether each worked, and 1 to 3 lessons built from the techniques' `det` text). Opens from a "Match report" button during the replay or from a "Report" button in the highlights list. Opening pauses the war and closing resumes it. "Export report" downloads Markdown. The last 40 reports are kept in memory (they are not saved).
+- **Stats page** (`src/storage/stats.ts`, `src/ui/stats.ts`): win rate by doctrine, attacker x technique heatmap, average match length, alliances, betrayals, seasons, theft vs ransom wins. Stored under its own key (`cyber-war-arena:stats`), so "New season" keeps the history. Doctrines are counted once per finished match so a reload mid-match cannot double count.
+- **Learn page** (`src/ui/learn.ts`): 12 technique cards (MITRE link, plain-English text, how defenders stop it), 6 defenses, 4 doctrines, and a "How the AI thinks" explainer with a loop diagram. Numbers in the text (start belief, exploration rate, temperature) are read from the config.
+- **Pages without a router library:** Learn and Stats are `#learn` and `#stats` views inside the same HTML file (`src/ui/views.ts`), so no multi-page build or folder change. The browser Back button works; the war pauses while a page is open.
+- **Settings dialog** (`src/ui/settings.ts`, native `<dialog>`): seed (shown and editable; applying starts a new season with it), speed, sound volume, reduced effects, show/hide MITRE IDs, "Copy link to this season", "Reset everything" (two clicks). Preferences are saved with the game.
+- **Share links:** `?seed=1234&speed=2`. Same seed, same war (tested: two separate browsers show the same first winner).
+- **Step button** added next to the `S` key.
+- **Not in this phase:** the Rookie/Veteran agent mode (needs the Veteran model from Phase 8; `agents=veteran` will be added to the link then). The stretch "spotlight / follow mode" (B9.8) is not started; the spec says to ask first.
+- **Accessibility fixes found by axe while building:** the scrollable report body now takes keyboard focus; the heatmap uses a dark green with white text (a brighter green made neither white nor black text reach 4.5:1 in the middle of the range, caught by a unit test).
+- **Bug found by tests:** `display:flex` on the header controls overrode `hidden`, so the controls stayed on the Learn page. Fixed with a global `[hidden]` rule.
+- Lighthouse (mobile) after this phase: 100 / 100 / 100 / 100. JavaScript 37.8 KB gzipped.
+- Tests: 126 unit, 29 e2e. Screenshots: `docs/media/phase7-*.png`.

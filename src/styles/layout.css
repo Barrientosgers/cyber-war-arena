@@ -22,6 +22,12 @@ header {
   flex-wrap: wrap;
   gap: 8px;
 }
+.ctl[hidden] {
+  display: none;
+}
+[hidden] {
+  display: none !important;
+}
 .meta {
   display: flex;
   flex-wrap: wrap;

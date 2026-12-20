@@ -26,6 +26,8 @@ const IDLE_TEXT = 'Three nations are scanning the internet for a way in...';
 export class Commentary {
   private lines: CastLine[] = [];
   private lastAnnounce = 0;
+  /** Show MITRE IDs in captions (Settings). */
+  showMitre = true;
   private announceTimer: number | undefined;
 
   constructor(
@@ -45,7 +47,7 @@ export class Commentary {
         this.lines = [...spoken.reverse(), ...this.lines].slice(0, MAX_LINES);
         this.renderLines();
       }
-      const cap = caption(event);
+      const cap = caption(event, this.showMitre);
       if (cap) this.showCaption(cap.tag, cap.color, cap.text);
     });
     this.reset();

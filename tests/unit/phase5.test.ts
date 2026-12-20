@@ -4,6 +4,7 @@ import { commentary } from '../../src/narration/templates';
 import { Engine } from '../../src/sim/engine';
 import type { SimEvent } from '../../src/sim/events';
 import {
+  DEFAULT_PREFS,
   SAVE_KEY,
   cleanPrefs,
   clearGame,
@@ -136,9 +137,11 @@ describe('save and load', () => {
     original.runUntil(() => original.state.clock > 5, 100);
 
     const storage = fakeStorage();
-    expect(saveGame(original.state, { speed: 4, sound: true, volume: 0.5 }, storage)).toBe(true);
+    expect(
+      saveGame(original.state, { ...DEFAULT_PREFS, speed: 4, sound: true, volume: 0.5 }, storage),
+    ).toBe(true);
     const loaded = loadGame(storage);
-    expect(loaded?.prefs).toEqual({ speed: 4, sound: true, volume: 0.5 });
+    expect(loaded?.prefs).toEqual({ ...DEFAULT_PREFS, speed: 4, sound: true, volume: 0.5 });
 
     const restored = new Engine({ state: loaded?.state });
     original.runUntil(() => false, 60);
@@ -168,11 +171,9 @@ describe('save and load', () => {
   });
 
   it('cleans preferences and survives blocked storage', () => {
-    expect(cleanPrefs({ speed: 3, sound: 'yes', volume: 7 })).toEqual({
-      speed: 1,
-      sound: false,
-      volume: 1,
-    });
+    expect(cleanPrefs({ speed: 3, sound: 'yes', volume: 7, showMitre: 'no' })).toEqual(
+      DEFAULT_PREFS,
+    );
     expect(cleanPrefs(undefined).speed).toBe(1);
     const blocked = {
       getItem: () => {
@@ -185,9 +186,7 @@ describe('save and load', () => {
         throw new Error('blocked');
       },
     } as unknown as Storage;
-    expect(
-      saveGame(new Engine({ seed: 1 }).state, { speed: 1, sound: false, volume: 1 }, blocked),
-    ).toBe(false);
+    expect(saveGame(new Engine({ seed: 1 }).state, DEFAULT_PREFS, blocked)).toBe(false);
     expect(loadGame(blocked)).toBeNull();
     expect(loadPrefs(blocked).speed).toBe(1);
     expect(() => clearGame(blocked)).not.toThrow();
@@ -195,7 +194,7 @@ describe('save and load', () => {
 
   it('clearGame removes the save', () => {
     const storage = fakeStorage();
-    saveGame(new Engine({ seed: 1 }).state, { speed: 1, sound: false, volume: 1 }, storage);
+    saveGame(new Engine({ seed: 1 }).state, DEFAULT_PREFS, storage);
     expect(loadGame(storage)).not.toBeNull();
     clearGame(storage);
     expect(loadGame(storage)).toBeNull();
