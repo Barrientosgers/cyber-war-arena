@@ -1,0 +1,184 @@
+
+
+Self-play, seed 6
+[  0.0s] === Season 1 · Match 1 ===
+[  0.0s] Aurora (doctrine Blitz): Doctrine for match 1: Blitz. Hit fast, hit everywhere. Speed beats defense.
+[  0.0s] Ember (doctrine Hunter): Doctrine for match 1: Hunter. Assume they are already inside. Find them and throw them out.
+[  0.0s] Nyx (doctrine Hunter): Doctrine for match 1: Hunter. Assume they are already inside. Find them and throw them out.
+[  0.5s] Aurora thinks: "Plan: Password spraying on Ember's Web server. We estimate 27% success and 15% risk of being seen."
+[  0.5s] Aurora launches Password spraying (T1110) at Ember's Web server
+[  0.6s] Nyx launches Supply chain (T1195) at Aurora's Laptop
+[  0.7s] Ember launches Password spraying (T1110) at Aurora's Mail
+[  1.1s] Nyx: Deploy honeypot
+[  1.2s] Ember: Deploy honeypot
+[  1.7s]   BREACH: Aurora's Password spraying works, Aurora now holds Ember's Web server
+[  1.7s]   Nyx's Supply chain blocked by Aurora (defense 6%)
+[  1.9s]   Ember's Password spraying blocked by Aurora (defense 8%)
+[  2.3s] Nyx launches Phishing (T1566) at Ember's Laptop
+[  2.4s] Aurora launches Privilege escalation (T1068) at Ember's File server from its Web server
+[  2.8s] Ember thinks: "Plan: Phishing on Aurora's Laptop. We estimate 40% success and 15% risk of being seen."
+[  2.8s] Ember launches Phishing (T1566) at Aurora's Laptop
+[  3.2s]   Aurora's Privilege escalation blocked by Ember (defense 5%)
+[  3.2s]   DETECTED: Ember spotted Aurora's Privilege escalation
+[  3.5s]   BREACH: Nyx's Phishing works, Nyx now holds Ember's Laptop
+[  3.6s] Aurora thinks: "Plan: Credential dumping on Ember's File server. We estimate 40% success and 15% risk of being seen."
+[  3.6s] Aurora launches Credential dumping (T1003) at Ember's File server from its Web server
+[  4.0s]   Ember's Phishing blocked by Aurora (defense 9%)
+[  4.0s] Ember thinks: "Phishing keeps getting caught. Switching to Exploit public app."
+[  4.1s] Nyx launches Credential dumping (T1003) at Ember's Domain ctrl from its Laptop
+[  4.4s] Ember hunts for Aurora in its Web server
+[  4.4s]   Ember evicts Aurora from Web server (hunt)
+[  4.5s]   BREACH: Aurora's Credential dumping works, Aurora now holds Ember's File server
+[  4.5s]   DETECTED: Ember spotted Aurora's Credential dumping
+[  4.5s]   Ember evicts Aurora from File server (detection)
+[  4.6s] Ember launches Phishing (T1566) at Nyx's decoy server
+[  4.9s]   Nyx's Credential dumping blocked by Ember (defense 13%)
+[  5.1s] Aurora launches Phishing (T1566) at Nyx's Mail
+[  5.5s] Nyx thinks: "Plan: Supply chain on Aurora's Laptop. We estimate 22% success and 24% risk of being seen."
+[  5.5s] Nyx launches Supply chain (T1195) at Aurora's Laptop
+[  5.8s]   TRAPPED: Ember hit Nyx's decoy
+[  6.2s] Ember hunts for Nyx in its Laptop
+[  6.2s]   Ember evicts Nyx from Laptop (hunt)
+[  6.3s]   Aurora's Phishing blocked by Nyx (defense 30%)
+[  6.6s] Aurora launches Phishing (T1566) at Ember's decoy server
+[  6.7s]   Nyx's Supply chain blocked by Aurora (defense 6%)
+[  7.2s] Nyx launches Password spraying (T1110) at Ember's Laptop
+[  7.5s] Aurora: Deploy honeypot
+[  7.5s] Aurora thinks: "Deploying a decoy server. Anyone who touches it shows us their tools."
+[  7.8s]   TRAPPED: Aurora hit Ember's decoy
+[  8.0s] Ember thinks: "Plan: Phishing on Aurora's Laptop. We estimate 34% success and 24% risk of being seen."
+[  8.0s] Ember launches Phishing (T1566) at Aurora's decoy server
+[  8.4s]   Nyx's Password spraying blocked by Ember (defense 6%)
+[  9.2s]   TRAPPED: Ember hit Aurora's decoy
+[  9.3s] Nyx launches Exploit public app (T1190) at Aurora's Web server
+[  9.6s] Aurora launches Password spraying (T1110) at Nyx's Laptop
+[ 10.2s] Nyx: Deploy honeypot
+[ 10.5s]   Nyx's Exploit public app blocked by Aurora (defense 10%)
+[ 10.8s]   Aurora's Password spraying blocked by Nyx (defense 9%)
+[ 10.8s]   DETECTED: Nyx spotted Aurora's Password spraying
+[ 10.8s] Aurora thinks: "Password spraying keeps getting caught. Switching to Credential dumping."
+[ 10.9s] Ember: Deploy honeypot
+[ 10.9s] Ember thinks: "Deploying a decoy server. Anyone who touches it shows us their tools."
+[ 10.9s] Nyx launches Supply chain (T1195) at Ember's Mail
+[ 11.0s] Ember launches Password spraying (T1110) at Aurora's Laptop
+[ 11.2s] Aurora thinks: "Plan: Phishing on Nyx's Laptop. We estimate 34% success and 24% risk of being seen."
+[ 11.2s] Aurora launches Phishing (T1566) at Nyx's Laptop
+[ 12.1s]   Nyx's Supply chain blocked by Ember (defense 7%)
+[ 12.2s]   Ember's Password spraying blocked by Aurora (defense 13%)
+[ 12.4s]   Aurora's Phishing blocked by Nyx (defense 42%)
+[ 12.5s] Nyx launches Phishing (T1566) at Aurora's Laptop
+[ 12.7s] Ember launches Phishing (T1566) at Aurora's decoy server
+[ 12.8s] Aurora launches Password spraying (T1110) at Ember's decoy server
+[ 13.7s]   Nyx's Phishing blocked by Aurora (defense 32%)
+[ 13.7s]   DETECTED: Aurora spotted Nyx's Phishing
+[ 13.9s]   TRAPPED: Ember hit Aurora's decoy
+[ 14.0s]   TRAPPED: Aurora hit Ember's decoy
+[ 14.4s] Nyx launches Supply chain (T1195) at Aurora's Laptop
+[ 15.6s]   Nyx's Supply chain blocked by Aurora (defense 11%)
+[ 15.8s] Aurora thinks: "Plan: Password spraying on Nyx's Laptop. We estimate 21% success and 28% risk of being seen."
+[ 15.8s] Aurora launches Password spraying (T1110) at Nyx's Laptop
+[ 16.1s] Ember thinks: "Plan: Phishing on Nyx's Mail. We estimate 35% success and 22% risk of being seen."
+[ 16.1s] Ember launches Phishing (T1566) at Nyx's Mail
+[ 16.2s] Nyx thinks: "Plan: Password spraying on Aurora's Mail. We estimate 27% success and 15% risk of being seen."
+[ 16.2s] Nyx launches Password spraying (T1110) at Aurora's Mail
+[ 17.0s]   Aurora's Password spraying blocked by Nyx (defense 30%)
+[ 17.0s] Aurora: Deploy honeypot
+[ 17.3s]   Ember's Phishing blocked by Nyx (defense 50%)
+[ 17.3s]   DETECTED: Nyx spotted Ember's Phishing
+[ 17.4s]   Nyx's Password spraying blocked by Aurora (defense 17%)
+[ 17.5s] Aurora launches Exploit public app (T1190) at Ember's Web server
+[ 17.9s] Ember thinks: "Plan: Supply chain on Nyx's Mail. We estimate 27% success and 15% risk of being seen."
+[ 17.9s] Ember launches Supply chain (T1195) at Nyx's decoy server
+[ 18.0s] Nyx thinks: "Plan: Supply chain on Ember's Laptop. We estimate 22% success and 24% risk of being seen."
+[ 18.0s] Nyx launches Supply chain (T1195) at Ember's Laptop
+[ 18.7s]   BREACH: Aurora's Exploit public app works, Aurora now holds Ember's Web server
+[ 19.1s]   TRAPPED: Ember hit Nyx's decoy
+[ 19.2s]   Nyx's Supply chain blocked by Ember (defense 11%)
+[ 19.2s]   DETECTED: Ember spotted Nyx's Supply chain
+[ 19.4s] Aurora launches Credential dumping (T1003) at Ember's File server from its Web server
+[ 19.9s] Nyx launches Password spraying (T1110) at Ember's Laptop
+[ 20.2s]   BREACH: Aurora's Credential dumping works, Aurora now holds Ember's File server
+[ 20.2s] Aurora thinks: "Exploit public app keeps getting caught. Switching to Credential dumping."
+[ 20.5s] Nyx: Deploy honeypot
+[ 20.8s] Aurora thinks: "Plan: Supply chain on Nyx's Mail. We estimate 27% success and 15% risk of being seen."
+[ 20.8s] Aurora launches Supply chain (T1195) at Nyx's Mail
+[ 21.0s] Ember segments its network
+[ 21.0s] Ember thinks: "They reached our file server. Cutting it off from the crown jewels."
+[ 21.1s]   Nyx's Password spraying blocked by Ember (defense 34%)
+[ 21.3s] Ember launches Supply chain (T1195) at Nyx's decoy server
+[ 21.8s] Nyx launches Phishing (T1566) at Aurora's Laptop
+[ 22.0s]   Aurora's Supply chain blocked by Nyx (defense 23%)
+[ 22.5s]   TRAPPED: Ember hit Nyx's decoy
+[ 22.6s] Aurora launches Pass-the-hash (T1550) at Ember's Domain ctrl from its File server
+[ 22.9s] Ember hunts for Aurora in its Web server
+[ 23.0s]   Nyx's Phishing blocked by Aurora (defense 53%)
+[ 23.0s]   DETECTED: Aurora spotted Nyx's Phishing
+[ 23.4s]   BREACH: Aurora's Pass-the-hash works, Aurora now holds Ember's Domain ctrl
+[ 23.8s] Aurora launches Persistence (T1053) at Ember's Domain ctrl
+[ 24.0s] Nyx thinks: "Plan: Exploit public app on Aurora's Web server. We estimate 26% success and 24% risk of being seen."
+[ 24.0s] Nyx launches Exploit public app (T1190) at Aurora's Web server
+[ 24.1s] Ember launches Supply chain (T1195) at Aurora's Mail
+[ 24.4s] Nyx thinks: "We keep seeing Phishing. Predicting more of it, so we are hardening there first."
+[ 24.6s]   Aurora's Persistence blocked by Ember (defense 5%)
+[ 24.6s]   DETECTED: Ember spotted Aurora's Persistence
+[ 24.7s]   Ember evicts Aurora from File server (rotate)
+[ 24.7s]   Ember evicts Aurora from Domain ctrl (rotate)
+[ 24.7s] Ember rotates credentials (2 footholds lost by attackers)
+[ 25.0s] Aurora launches Phishing (T1566) at Nyx's decoy server
+[ 25.2s]   BREACH: Nyx's Exploit public app works, Nyx now holds Aurora's Web server
+[ 25.2s] Nyx thinks: "Pass-the-hash keeps getting caught. Switching to Exploit public app."
+[ 25.3s]   BREACH: Ember's Supply chain works, Ember now holds Aurora's Mail
+[ 26.1s] Ember hunts for Aurora in its Web server
+[ 26.2s] Nyx launches Privilege escalation (T1068) at Aurora's File server from its Web server
+[ 26.2s]   TRAPPED: Aurora hit Nyx's decoy
+[ 26.3s] Ember launches Phishing (T1566) at Aurora's Laptop
+[ 26.8s] Aurora: Deploy honeypot
+[ 27.0s]   Nyx's Privilege escalation blocked by Aurora (defense 5%)
+[ 27.5s]   Ember's Phishing blocked by Aurora (defense 63%)
+[ 27.5s]   DETECTED: Aurora spotted Ember's Phishing
+[ 27.8s] Aurora launches Credential dumping (T1003) at Ember's File server from its Web server
+[ 27.8s] Nyx launches Credential dumping (T1003) at Aurora's File server from its Web server
+[ 27.8s] Nyx thinks: "We keep seeing Phishing. Predicting more of it, so we are hardening there first."
+[ 27.8s] Ember thinks: "We keep seeing Password spraying. Predicting more of it, so we are hardening there first."
+[ 28.1s] Ember launches Password spraying (T1110) at Aurora's decoy server
+[ 28.6s]   BREACH: Aurora's Credential dumping works, Aurora now holds Ember's File server
+[ 28.6s]   DETECTED: Ember spotted Aurora's Credential dumping
+[ 28.6s]   Ember evicts Aurora from File server (detection)
+[ 28.6s]   BREACH: Nyx's Credential dumping works, Nyx now holds Aurora's File server
+[ 29.1s] Aurora launches Pass-the-hash (T1550) at Ember's File server from its Web server
+[ 29.3s] Nyx: Deploy honeypot
+[ 29.3s] Nyx thinks: "Deploying a decoy server. Anyone who touches it shows us their tools."
+[ 29.3s]   TRAPPED: Ember hit Aurora's decoy
+[ 29.5s] Ember hunts for Aurora in its Web server
+[ 29.5s]   Ember evicts Aurora from Web server (hunt)
+[ 29.6s] Nyx launches Pass-the-hash (T1550) at Aurora's Domain ctrl from its File server
+[ 29.9s]   BREACH: Aurora's Pass-the-hash works, Aurora now holds Ember's File server
+[ 29.9s] Aurora thinks: "Credential dumping keeps getting caught. Switching to Pass-the-hash."
+[ 30.3s] Aurora hunts for Nyx in its File server
+[ 30.3s]   Aurora evicts Nyx from File server (hunt)
+[ 30.4s] Aurora launches Pass-the-hash (T1550) at Ember's Domain ctrl from its File server
+[ 30.5s]   BREACH: Nyx's Pass-the-hash works, Nyx now holds Aurora's Domain ctrl
+[ 30.5s] Nyx thinks: "Exploit public app keeps getting caught. Switching to Pass-the-hash."
+[ 31.0s] Nyx launches Pass-the-hash (T1550) at Aurora's File server from its Web server
+[ 31.2s]   BREACH: Aurora's Pass-the-hash works, Aurora now holds Ember's Domain ctrl
+[ 31.3s] Ember launches Supply chain (T1195) at Aurora's Laptop
+[ 31.3s]   Ember evicts Aurora from File server (rotate)
+[ 31.3s]   Ember evicts Aurora from Domain ctrl (rotate)
+[ 31.3s] Ember rotates credentials (2 footholds lost by attackers)
+[ 31.9s]   BREACH: Nyx's Pass-the-hash works, Nyx now holds Aurora's File server
+[ 31.9s] Aurora launches Phishing (T1566) at Ember's Laptop
+[ 32.5s]   BREACH: Ember's Supply chain works, Ember now holds Aurora's Laptop
+[ 32.8s] Nyx launches Credential dumping (T1003) at Aurora's Crown jewels from its Domain ctrl
+[ 33.1s]   Aurora's Phishing blocked by Ember (defense 30%)
+[ 33.2s] Ember: Deploy honeypot
+[ 33.2s] Ember launches Pass-the-hash (T1550) at Aurora's Domain ctrl from its Laptop
+[ 33.6s] Aurora takes backups
+[ 33.6s] Aurora thinks: "Attackers are deep inside. Taking offline backups of the crown jewels, just in case."
+[ 33.6s]   BREACH: Nyx's Credential dumping works, Nyx now holds Aurora's Crown jewels
+[ 33.7s] Aurora launches Exploit public app (T1190) at Nyx's decoy server
+[ 34.0s]   Ember's Pass-the-hash blocked by Aurora (defense 10%)
+[ 34.2s] Nyx launches Exfiltration (T1041) at Aurora's Crown jewels
+[ 34.9s] Ember launches Credential dumping (T1003) at Aurora's Domain ctrl from its Laptop
+[ 34.9s]   TRAPPED: Aurora hit Nyx's decoy
+[ 35.1s] *** NYX WINS by exfiltration against Aurora. Kill chain: Web server (Exploit public app) -> Domain ctrl (Pass-the-hash) -> File server (Pass-the-hash) -> Crown jewels (Credential dumping) -> Crown jewels (Exfiltration)
+[ 35.1s] Aurora thinks: "We fell to Exploit public app. Hardening our Web server before next match."

@@ -1,1 +1,159 @@
-// Placeholder: implemented in a later phase (see docs/BUILD_PROMPT.md).
+// The engine: owns the game state and advances it in fixed time steps.
+//
+// Mentor note on the fixed time step: every call to step() moves the sim forward by exactly
+// cfg.fixedDt seconds (1/60 s). The speed control only changes how many steps run per drawn frame,
+// never the size of a step. That is why a war plays out identically at 1x and 8x.
+//
+// The engine has no DOM, canvas or audio code. It reports what happens through `engine.bus`.
+
+import { CONFIG, NATIONS } from './config';
+import type { Config } from './config';
+import { defend } from './defender';
+import { diplomacyTick } from './diplomacy';
+import { EventBus } from './events';
+import { announceMatch, chooseDoctrines, setPrediction, startNextMatch } from './match';
+import { createNation } from './nation';
+import { launchAttack } from './planner';
+import { resolveAttack } from './resolve';
+import { Rng } from './rng';
+import type { GameState, NationId, Phase, SimContext } from './types';
+
+export interface EngineOptions {
+  seed?: number;
+  config?: Config;
+  /** Resume from a saved state instead of starting fresh. */
+  state?: GameState;
+}
+
+/** Build a brand-new game: three untrained nations at season 1, match 1. */
+export function createInitialState(seed: number, cfg: Config, rng: Rng): GameState {
+  const state: GameState = {
+    seed,
+    rngState: rng.state,
+    nations: NATIONS.map((def) => createNation(def, cfg, rng)),
+    season: 1,
+    match: 1,
+    clock: 0,
+    phase: 'playing',
+    phaseTimer: 0,
+    allianceTimer: 0,
+    packets: [],
+    nextPacketId: 1,
+    champions: [],
+    lastResult: null,
+    prediction: { pick: null, correct: 0, total: 0, streak: 0 },
+  };
+  return state;
+}
+
+export class Engine {
+  readonly cfg: Config;
+  state: GameState;
+  readonly bus: EventBus;
+  private rng: Rng;
+  private ctx: SimContext;
+
+  constructor(options: EngineOptions = {}) {
+    this.cfg = options.config ?? CONFIG;
+    const seed = options.seed ?? 1;
+    this.rng = new Rng(options.state ? options.state.rngState : seed);
+    this.state = options.state ?? createInitialState(seed, this.cfg, this.rng);
+    this.bus = new EventBus(() => ({
+      season: this.state.season,
+      match: this.state.match,
+      time: this.state.clock,
+    }));
+    this.ctx = { state: this.state, rng: this.rng, cfg: this.cfg, bus: this.bus };
+    // Doctrines for the very first match (state only; announced by begin()).
+    if (!options.state) chooseDoctrines(this.ctx);
+  }
+
+  /** Announce the first match (emits events so listeners can show doctrines, intro lines...). */
+  begin(): void {
+    announceMatch(this.ctx);
+  }
+
+  /** Advance the simulation by exactly one fixed step. */
+  step(): void {
+    const dt = this.cfg.fixedDt;
+    const ctx = this.ctx;
+    const state = this.state;
+
+    if (state.phase === 'intermission') {
+      state.phaseTimer -= dt;
+      if (state.phaseTimer <= 0) startNextMatch(ctx);
+    } else if (state.phase === 'champion') {
+      state.phaseTimer -= dt;
+      if (state.phaseTimer <= 0) {
+        state.phase = 'playing';
+        state.phaseTimer = 0;
+      }
+    } else {
+      state.clock += dt;
+      for (const nation of state.nations) {
+        if (!nation.busy) {
+          nation.cd -= dt;
+          if (nation.cd <= 0) launchAttack(ctx, nation);
+        }
+        nation.dcd -= dt;
+        if (nation.dcd <= 0) defend(ctx, nation);
+        nation.honey = Math.max(0, nation.honey - dt);
+        nation.seg = Math.max(0, nation.seg - dt);
+      }
+      state.allianceTimer += dt;
+      if (state.allianceTimer > this.cfg.diplomacy.checkInterval) {
+        state.allianceTimer = 0;
+        diplomacyTick(ctx);
+      }
+    }
+
+    // Attacks in flight advance, and the ones that arrive are resolved.
+    for (const packet of state.packets) packet.t += dt / packet.duration;
+    const arrived = state.packets.filter((p) => p.t >= 1);
+    state.packets = state.packets.filter((p) => p.t < 1);
+    for (const packet of arrived) {
+      if (state.phase === 'playing') resolveAttack(ctx, packet);
+    }
+    state.rngState = this.rng.state;
+  }
+
+  /** Run steps until `done()` is true or `maxSeconds` of sim time pass. Returns true if done. */
+  runUntil(done: () => boolean, maxSeconds: number): boolean {
+    const maxSteps = Math.ceil(maxSeconds / this.cfg.fixedDt);
+    for (let i = 0; i < maxSteps; i++) {
+      if (done()) return true;
+      this.step();
+    }
+    return done();
+  }
+
+  /** Run until the current match has a winner (headless use). Returns false if it timed out. */
+  runMatch(maxSeconds = 180): boolean {
+    return this.runUntil(() => this.state.phase !== 'playing', maxSeconds);
+  }
+
+  /** Run through the intermission and champion screens until the next match is playable. */
+  skipToNextMatch(): void {
+    this.runUntil(() => this.state.phase === 'playing', 60);
+  }
+
+  /** The viewer picks the match winner (only during the first seconds of a match). */
+  predict(nation: NationId): boolean {
+    return setPrediction(this.ctx, nation);
+  }
+
+  get phase(): Phase {
+    return this.state.phase;
+  }
+
+  /** The whole game as JSON text (state only; listeners are not saved). */
+  serialize(): string {
+    this.state.rngState = this.rng.state;
+    return JSON.stringify(this.state);
+  }
+
+  /** Restore a game saved with serialize(). */
+  static fromJSON(json: string, config: Config = CONFIG): Engine {
+    return new Engine({ state: JSON.parse(json) as GameState, config });
+  }
+}
