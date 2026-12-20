@@ -6,6 +6,8 @@
 //
 // The engine has no DOM, canvas or audio code. It reports what happens through `engine.bus`.
 
+import { agentConfig } from './agents';
+import type { AgentSetup } from './agents';
 import { CONFIG, NATIONS } from './config';
 import type { Config } from './config';
 import { defend } from './defender';
@@ -23,14 +25,21 @@ export interface EngineOptions {
   config?: Config;
   /** Resume from a saved state instead of starting fresh. */
   state?: GameState;
+  /** Veteran nations and their parameters. Nations not listed are Rookies. */
+  agents?: AgentSetup;
 }
 
 /** Build a brand-new game: three untrained nations at season 1, match 1. */
-export function createInitialState(seed: number, cfg: Config, rng: Rng): GameState {
+export function createInitialState(
+  seed: number,
+  cfg: Config,
+  rng: Rng,
+  agents: AgentSetup = {},
+): GameState {
   const state: GameState = {
     seed,
     rngState: rng.state,
-    nations: NATIONS.map((def) => createNation(def, cfg, rng)),
+    nations: NATIONS.map((def) => createNation(def, cfg, rng, agents[def.id])),
     season: 1,
     match: 1,
     clock: 0,
@@ -52,28 +61,44 @@ export class Engine {
   readonly bus: EventBus;
   private rng: Rng;
   private ctx: SimContext;
+  private agents: AgentSetup;
 
   constructor(options: EngineOptions = {}) {
     this.cfg = options.config ?? CONFIG;
+    this.agents = options.agents ?? {};
     const seed = options.seed ?? 1;
     this.rng = new Rng(options.state ? options.state.rngState : seed);
-    this.state = options.state ?? createInitialState(seed, this.cfg, this.rng);
+    this.state = options.state ?? createInitialState(seed, this.cfg, this.rng, this.agents);
     this.bus = new EventBus(() => ({
       season: this.state.season,
       match: this.state.match,
       time: this.state.clock,
     }));
-    this.ctx = { state: this.state, rng: this.rng, cfg: this.cfg, bus: this.bus };
+    this.ctx = this.makeContext();
     // Doctrines for the very first match (state only; announced by begin()).
     if (!options.state) chooseDoctrines(this.ctx);
+  }
+
+  /** Change which nations are Veterans. Takes effect from the next reset(), not mid-game. */
+  setAgents(agents: AgentSetup): void {
+    this.agents = agents;
   }
 
   /** Start over with a brand-new game (new seed, untrained nations). Call begin() afterwards. */
   reset(seed: number): void {
     this.rng = new Rng(seed);
-    this.state = createInitialState(seed, this.cfg, this.rng);
-    this.ctx = { state: this.state, rng: this.rng, cfg: this.cfg, bus: this.bus };
+    this.state = createInitialState(seed, this.cfg, this.rng, this.agents);
+    this.ctx = this.makeContext();
     chooseDoctrines(this.ctx);
+  }
+
+  /** The context handed to the rule functions: state, dice, config, bus and Veteran configs. */
+  private makeContext(): SimContext {
+    const agentCfg: NonNullable<SimContext['agentCfg']> = {};
+    for (const [id, params] of Object.entries(this.agents)) {
+      agentCfg[id as NationId] = agentConfig(this.cfg, params);
+    }
+    return { state: this.state, rng: this.rng, cfg: this.cfg, agentCfg, bus: this.bus };
   }
 
   /** Announce the first match (emits events so listeners can show doctrines, intro lines...). */
@@ -173,7 +198,7 @@ export class Engine {
   }
 
   /** Restore a game saved with serialize(). */
-  static fromJSON(json: string, config: Config = CONFIG): Engine {
-    return new Engine({ state: JSON.parse(json) as GameState, config });
+  static fromJSON(json: string, config: Config = CONFIG, agents?: AgentSetup): Engine {
+    return new Engine({ state: JSON.parse(json) as GameState, config, agents });
   }
 }

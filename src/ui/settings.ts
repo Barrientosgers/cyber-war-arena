@@ -2,6 +2,7 @@
 // "Reset everything". It is a native <dialog>, so the browser handles focus trapping and Escape.
 // (The Rookie / Veteran agent mode joins this list in Phase 8.)
 
+import type { AgentMode } from '../sim/agents';
 import { SPEEDS } from './controls';
 
 export interface SettingsValues {
@@ -11,6 +12,7 @@ export interface SettingsValues {
   volume: number;
   reducedEffects: boolean;
   showMitre: boolean;
+  agents: AgentMode;
 }
 
 export interface SettingsHandlers {
@@ -20,6 +22,8 @@ export interface SettingsHandlers {
   setVolume(volume: number): void;
   setReducedEffects(on: boolean): void;
   setShowMitre(on: boolean): void;
+  /** Switch Rookie / Veteran agents and start a new season. Resolves to an error message, or null. */
+  setAgentMode(mode: AgentMode): Promise<string | null>;
   /** The link for "Copy link to this season". */
   shareLink(): string;
   resetEverything(): void;
@@ -45,6 +49,7 @@ export class SettingsDialog {
   private readonly reduced: HTMLInputElement;
   private readonly mitre: HTMLInputElement;
   private readonly link: HTMLInputElement;
+  private readonly agents: HTMLSelectElement;
   private readonly reset: HTMLButtonElement;
   private resetTimer: number | undefined;
 
@@ -65,6 +70,14 @@ export class SettingsDialog {
             <button type="button" id="applySeed">Start new season with this seed</button>
           </div>
           <p class="hint" id="seedHint">A whole number from 1 to ${MAX_SEED.toLocaleString('en-US')}. The same seed always plays the same war.</p>
+        </div>
+        <div class="field">
+          <label for="setAgents">Agents</label>
+          <select id="setAgents">
+            <option value="rookie">Rookie: start from zero and learn live</option>
+            <option value="veteran">Veteran: start with experience from self-play training</option>
+          </select>
+          <p class="hint">Changing this starts a new season. Veterans were trained by a computer playing thousands of seasons against Rookies.</p>
         </div>
         <div class="field">
           <label for="setSpeed">Speed</label>
@@ -105,6 +118,7 @@ export class SettingsDialog {
     this.reduced = q('#setReduced');
     this.mitre = q('#setMitre');
     this.link = q('#setLink');
+    this.agents = q('#setAgents');
     this.reset = q('#resetAll');
 
     q<HTMLButtonElement>('.close').addEventListener('click', () => this.dialog.close());
@@ -115,6 +129,7 @@ export class SettingsDialog {
     this.seed.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') this.applySeed();
     });
+    this.agents.addEventListener('change', () => void this.changeAgents());
     this.speed.addEventListener('change', () => handlers.setSpeed(Number(this.speed.value)));
     this.volume.addEventListener('input', () =>
       handlers.setVolume(Number(this.volume.value) / 100),
@@ -139,6 +154,7 @@ export class SettingsDialog {
   /** Update the fields from the current values (also used when speed changes elsewhere). */
   sync(values: SettingsValues): void {
     this.seed.value = String(values.seed);
+    this.agents.value = values.agents;
     this.speed.value = String(values.speed);
     this.volume.value = String(Math.round(values.volume * 100));
     this.reduced.checked = values.reducedEffects;
@@ -148,6 +164,25 @@ export class SettingsDialog {
 
   private setStatus(text: string): void {
     this.status.textContent = text;
+  }
+
+  private async changeAgents(): Promise<void> {
+    const mode: AgentMode = this.agents.value === 'veteran' ? 'veteran' : 'rookie';
+    this.setStatus(
+      mode === 'veteran' ? 'Loading the Veteran agents...' : 'Switching to Rookies...',
+    );
+    this.agents.disabled = true;
+    const error = await this.handlers.setAgentMode(mode);
+    this.agents.disabled = false;
+    if (error) {
+      this.agents.value = 'rookie';
+      this.setStatus(error);
+    } else {
+      this.link.value = this.handlers.shareLink();
+      this.setStatus(
+        `New season started with ${mode === 'veteran' ? 'Veteran' : 'Rookie'} agents.`,
+      );
+    }
   }
 
   private applySeed(): void {

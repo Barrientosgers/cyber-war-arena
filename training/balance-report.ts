@@ -6,6 +6,9 @@
 // Each season starts from brand-new Rookie agents (no learning carried in), with its own seed,
 // so the numbers are reproducible: the same arguments always print the same table.
 
+import { allVeterans } from '../src/sim/agents';
+import type { AgentSetup } from '../src/sim/agents';
+import { loadModelFromDisk } from './evaluate';
 import { nationDef, NATION_IDS } from '../src/sim/config';
 import { DOCTRINE_KEYS, DOCTRINES } from '../src/sim/data/doctrines';
 import type { Config } from '../src/sim/config';
@@ -21,6 +24,8 @@ export interface BalanceOptions {
   abortSeconds: number;
   /** Optional config to test (defaults to the real CONFIG). */
   config?: Config;
+  /** Optional Veteran setup (default: everyone is a Rookie). */
+  agents?: AgentSetup;
 }
 
 export interface BalanceStats {
@@ -70,7 +75,11 @@ export function runBalance(options: BalanceOptions): BalanceStats {
   };
 
   for (let s = 0; s < options.seasons; s++) {
-    const engine = new Engine({ seed: options.baseSeed + s, config: options.config });
+    const engine = new Engine({
+      seed: options.baseSeed + s,
+      config: options.config,
+      agents: options.agents,
+    });
     let alliedThisSeason = false;
     engine.bus.on('allianceFormed', () => {
       alliedThisSeason = true;
@@ -222,7 +231,11 @@ export function printReport(stats: BalanceStats, checks: Check[]): void {
 function main(): void {
   const baseSeed = Number(process.argv[2] ?? 1000);
   const seasons = Number(process.argv[3] ?? 43);
-  const stats = runBalance({ baseSeed, seasons, flagSeconds: 180, abortSeconds: 1000 });
+  // `npm run balance -- 1000 43 veteran` checks the game with all three nations as Veterans.
+  const veteran = process.argv[4] === 'veteran';
+  const agents = veteran ? allVeterans(loadModelFromDisk()) : undefined;
+  if (veteran) console.log('All three nations are Veterans (public/models/veteran-agents.json).\n');
+  const stats = runBalance({ baseSeed, seasons, flagSeconds: 180, abortSeconds: 1000, agents });
   const checks = evaluate(stats);
   printReport(stats, checks);
   process.exitCode = checks.every((c) => c.pass) ? 0 : 1;

@@ -1,6 +1,7 @@
 // The defender's brain (B6.9): pick one defensive action, weighted by what the nation has learned
 // to favor and by how much danger it is in.
 
+import { cfgFor } from './agents';
 import { DEFENSE_KEYS } from './data/defenses';
 import { DOCTRINES } from './data/doctrines';
 import { ENTRY_TECHS, FAVORITE_TECHS } from './data/techniques';
@@ -27,7 +28,7 @@ export function availableDefenses(ctx: SimContext, defender: Nation): DefenseKey
 
 /** The action weights after doctrine and danger adjustments. */
 export function defenseWeights(ctx: SimContext, defender: Nation): Record<DefenseKey, number> {
-  const D = ctx.cfg.defender;
+  const D = cfgFor(ctx, defender.id).defender;
   const foes = rivalsOf(ctx.state, defender);
   const weights = { ...defender.dw };
   if (D.huntDoublers.includes(defender.doc)) weights.hunt *= 2;
@@ -49,7 +50,8 @@ export function defenseWeights(ctx: SimContext, defender: Nation): Record<Defens
 }
 
 export function defend(ctx: SimContext, defender: Nation): void {
-  const { state, rng, cfg, bus } = ctx;
+  const { state, rng, bus } = ctx;
+  const cfg = cfgFor(ctx, defender.id);
   const D = cfg.defender;
   const doctrine = DOCTRINES[defender.doc];
   defender.dcd = (D.cooldownBase + rng.next()) / doctrine.defenseSpeed;

@@ -16,10 +16,13 @@ import './styles/panels.css';
 import './styles/phone.css';
 
 import { Sound } from './audio/sound';
+import { allVeterans } from './sim/agents';
+import type { AgentMode, VeteranModel } from './sim/agents';
 import { Stage } from './render/stage';
 import { Engine } from './sim/engine';
 import type { EventType } from './sim/events';
 import { Rng } from './sim/rng';
+import { loadVeteranModel } from './storage/model';
 import { clearGame, loadGame, loadPrefs, saveGame } from './storage/save';
 import { applyEvent, clearStats, loadStats, recordDoctrines, saveStats } from './storage/stats';
 import { Champions } from './ui/champions';
@@ -67,9 +70,29 @@ async function boot(): Promise<void> {
   const params = new URLSearchParams(location.search);
   // A shared link with ?seed= is a fixed, repeatable run: it neither loads nor overwrites the
   // viewer's own saved season.
-  const fixedSeed = params.has('seed');
+  // A link that asks for a different agent mode than the viewer's saved game is also a fresh run:
+  // the saved Rookie season is not turned into a Veteran one (or the other way round).
+  const storedPrefs = loadPrefs();
+  const agentParam = params.get('agents');
+  const requestedMode: AgentMode | null =
+    agentParam === 'veteran' ? 'veteran' : agentParam === 'rookie' ? 'rookie' : null;
+  const fixedSeed =
+    params.has('seed') || (requestedMode !== null && requestedMode !== storedPrefs.agents);
   const saved = fixedSeed ? null : loadGame();
-  const prefs = saved?.prefs ?? loadPrefs();
+  const prefs = saved?.prefs ?? storedPrefs;
+  let agentMode: AgentMode = requestedMode ?? prefs.agents;
+  /** The trained Veteran numbers, loaded only when Veteran mode is on. */
+  let veteran: VeteranModel | null = null;
+  let agentNotice = '';
+  if (agentMode === 'veteran') {
+    veteran = await loadVeteranModel();
+    if (!veteran) {
+      agentMode = 'rookie';
+      agentNotice = 'The Veteran model could not be loaded, so the nations are Rookies.';
+    }
+  }
+  const agentSetup = (): ReturnType<typeof allVeterans> =>
+    agentMode === 'veteran' && veteran ? allVeterans(veteran.params) : {};
   let seed = Number(params.get('seed')) || saved?.state.seed || randomSeed();
   let speed = SPEEDS.includes(Number(params.get('speed')))
     ? Number(params.get('speed'))
@@ -95,7 +118,9 @@ async function boot(): Promise<void> {
     // Fonts are cosmetic: carry on with fallbacks.
   }
 
-  const engine = saved ? new Engine({ state: saved.state }) : new Engine({ seed });
+  const engine = saved
+    ? new Engine({ state: saved.state, agents: agentSetup() })
+    : new Engine({ seed, agents: agentSetup() });
   const sound = new Sound(engine);
   sound.setVolume(volume);
   const stage = new Stage(byId('stage'), byId('timeline'), engine);
@@ -184,6 +209,7 @@ async function boot(): Promise<void> {
       volume,
       reducedEffects,
       showMitre,
+      agents: agentMode,
     });
   };
   /** Statistics are saved at the end of each match (not for fixed-seed links). */
@@ -257,6 +283,7 @@ async function boot(): Promise<void> {
     volume,
     reducedEffects,
     showMitre,
+    agents: agentMode,
   });
   const settings = new SettingsDialog({
     applySeed: (value) => startSeason(value),
@@ -282,9 +309,22 @@ async function boot(): Promise<void> {
       reportDialog.setShowMitre(on);
       persist();
     },
+    setAgentMode: async (mode) => {
+      if (mode === 'veteran') {
+        veteran ??= await loadVeteranModel();
+        if (!veteran) return 'The Veteran model could not be loaded. Staying with Rookies.';
+      }
+      agentMode = mode;
+      engine.setAgents(agentSetup());
+      // Same seed, different agents: a handy way to compare Rookies and Veterans.
+      startSeason(engine.state.seed);
+      updateAgentTag();
+      persist();
+      return null;
+    },
     shareLink: () => {
       const link = new URL(location.href);
-      link.search = `?seed=${engine.state.seed}&speed=${speed}`;
+      link.search = `?seed=${engine.state.seed}&speed=${speed}${agentMode === 'veteran' ? '&agents=veteran' : ''}`;
       link.hash = '';
       return link.toString();
     },
@@ -296,6 +336,12 @@ async function boot(): Promise<void> {
     },
   });
   commentary.showMitre = showMitre;
+  const agentTag = byId('agentTag');
+  function updateAgentTag(): void {
+    agentTag.textContent = agentNotice || (agentMode === 'veteran' ? 'Veteran agents' : '');
+    agentNotice = '';
+  }
+  updateAgentTag();
   const openSettings = (): void => settings.open(settingsValues());
 
   const controls: Controls = new Controls(byId('controls'), {

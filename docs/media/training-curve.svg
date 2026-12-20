@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" width="720" height="360" role="img" aria-label="Veteran training: win rate vs two Rookies">
+  <rect width="720" height="360" fill="#0F151C"/>
+  <text x="56" y="26" fill="#E8EDF2" font-family="sans-serif" font-size="16" font-weight="600">Veteran training: win rate vs two Rookies</text>
+  <line x1="56" x2="700" y1="316.0" y2="316.0" stroke="#243040"/>
+  <text x="48" y="320.0" fill="#B8C3CE" font-family="sans-serif" font-size="12" text-anchor="end">20%</text>
+  <line x1="56" x2="700" y1="261.6" y2="261.6" stroke="#243040"/>
+  <text x="48" y="265.6" fill="#B8C3CE" font-family="sans-serif" font-size="12" text-anchor="end">30%</text>
+  <line x1="56" x2="700" y1="207.2" y2="207.2" stroke="#243040"/>
+  <text x="48" y="211.2" fill="#B8C3CE" font-family="sans-serif" font-size="12" text-anchor="end">40%</text>
+  <line x1="56" x2="700" y1="152.8" y2="152.8" stroke="#243040"/>
+  <text x="48" y="156.8" fill="#B8C3CE" font-family="sans-serif" font-size="12" text-anchor="end">50%</text>
+  <line x1="56" x2="700" y1="98.4" y2="98.4" stroke="#243040"/>
+  <text x="48" y="102.4" fill="#B8C3CE" font-family="sans-serif" font-size="12" text-anchor="end">60%</text>
+  <line x1="56" x2="700" y1="44.0" y2="44.0" stroke="#243040"/>
+  <text x="48" y="48.0" fill="#B8C3CE" font-family="sans-serif" font-size="12" text-anchor="end">70%</text>
+  <line x1="56" x2="700" y1="243.5" y2="243.5" stroke="#8A97A5" stroke-dasharray="6 4"/>
+  <text x="700" y="237.5" fill="#B8C3CE" font-family="sans-serif" font-size="12" text-anchor="end">no skill (33%)</text>
+  <line x1="56" x2="700" y1="98.4" y2="98.4" stroke="#4ADE80" stroke-dasharray="6 4"/>
+  <text x="700" y="92.4" fill="#4ADE80" font-family="sans-serif" font-size="12" text-anchor="end">target (60%)</text>
+  <polyline fill="none" stroke="#22D3EE" stroke-width="2.5" points="64.0,230.8 96.3,169.1 136.5,154.6 176.8,165.5 217.0,143.7 257.3,149.2 297.5,134.7 337.8,165.5 378.0,141.9 418.3,118.3 458.5,132.9 498.8,132.9 539.0,118.3 579.3,136.5 619.5,89.3 659.8,123.8 700.0,116.5"/>
+  <circle cx="64.0" cy="230.8" r="3" fill="#22D3EE"/>
+  <circle cx="96.3" cy="169.1" r="3" fill="#22D3EE"/>
+  <circle cx="136.5" cy="154.6" r="3" fill="#22D3EE"/>
+  <circle cx="176.8" cy="165.5" r="3" fill="#22D3EE"/>
+  <circle cx="217.0" cy="143.7" r="3" fill="#22D3EE"/>
+  <circle cx="257.3" cy="149.2" r="3" fill="#22D3EE"/>
+  <circle cx="297.5" cy="134.7" r="3" fill="#22D3EE"/>
+  <circle cx="337.8" cy="165.5" r="3" fill="#22D3EE"/>
+  <circle cx="378.0" cy="141.9" r="3" fill="#22D3EE"/>
+  <circle cx="418.3" cy="118.3" r="3" fill="#22D3EE"/>
+  <circle cx="458.5" cy="132.9" r="3" fill="#22D3EE"/>
+  <circle cx="498.8" cy="132.9" r="3" fill="#22D3EE"/>
+  <circle cx="539.0" cy="118.3" r="3" fill="#22D3EE"/>
+  <circle cx="579.3" cy="136.5" r="3" fill="#22D3EE"/>
+  <circle cx="619.5" cy="89.3" r="3" fill="#22D3EE"/>
+  <circle cx="659.8" cy="123.8" r="3" fill="#22D3EE"/>
+  <circle cx="700.0" cy="116.5" r="3" fill="#22D3EE"/>
+  <text x="694.0" y="106.5" fill="#22D3EE" font-family="sans-serif" font-size="12" text-anchor="end">56.7%</text>
+  <text x="378.0" y="350" fill="#B8C3CE" font-family="sans-serif" font-size="12" text-anchor="middle">generation</text>
+  <text x="56" y="334" fill="#B8C3CE" font-family="sans-serif" font-size="12">0</text>
+  <text x="700" y="334" fill="#B8C3CE" font-family="sans-serif" font-size="12" text-anchor="end">80</text>
+</svg>

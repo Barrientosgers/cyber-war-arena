@@ -5,12 +5,13 @@
 // techniques that have worked before. "Softmax" turns the scores into probabilities so that
 // better moves are likelier but not certain. "Exploration" (12% random) keeps it learning.
 
+import { cfgFor } from './agents';
 import { DOCTRINES } from './data/doctrines';
 import { ENTRY_NODES, ENTRY_TECHS_BY_NODE, NODES, neighbors } from './data/network';
 import { FAVORITE_TECHS, TECHNIQUES } from './data/techniques';
 import { anchorKey, getNation, leader, progress } from './nation';
 import { chance, pick, softmaxIndex, weightedIndex } from './rng';
-import type { AttackTechKey, Nation, NodeId, Packet, SimContext, TechKey } from './types';
+import type { AttackTechKey, Nation, NationId, NodeId, Packet, SimContext, TechKey } from './types';
 
 /** One possible move with its estimated odds and score. */
 export interface Move {
@@ -24,8 +25,8 @@ export interface Move {
 }
 
 /** Value of a lateral move to `node`: the machine's value, plus bonuses for key machines. */
-export function lateralValue(ctx: SimContext, node: NodeId): number {
-  const P = ctx.cfg.planner;
+export function lateralValue(ctx: SimContext, node: NodeId, owner?: NationId): number {
+  const P = (owner ? cfgFor(ctx, owner) : ctx.cfg).planner;
   const linksToVault = (neighbors(node, false) as NodeId[]).includes('db');
   return (
     NODES[node].value +
@@ -39,8 +40,8 @@ export function chooseTargetNation(
   ctx: SimContext,
   attacker: Nation,
 ): { enemy: Nation; betrayal: boolean } {
-  const { state, rng, cfg } = ctx;
-  const P = cfg.planner;
+  const { state, rng } = ctx;
+  const P = cfgFor(ctx, attacker.id).planner;
   const enemies = state.nations.filter((n) => n.id !== attacker.id && n.id !== attacker.ally);
 
   if (attacker.focusN > 0 && attacker.focus && enemies.some((n) => n.id === attacker.focus)) {
@@ -67,7 +68,8 @@ export function chooseTargetNation(
 
 /** List every move the attacker could make against `enemy` right now, with scores. */
 export function listMoves(ctx: SimContext, attacker: Nation, enemy: Nation): Move[] {
-  const { rng, cfg } = ctx;
+  const { rng } = ctx;
+  const cfg = cfgFor(ctx, attacker.id);
   const P = cfg.planner;
   const held = attacker.held[enemy.id];
   const belief = attacker.bel[enemy.id];
@@ -97,7 +99,7 @@ export function listMoves(ctx: SimContext, attacker: Nation, enemy: Nation): Mov
     }
     for (const node of frontier) {
       for (const tech of ['creds', 'pth', 'privesc'] as const)
-        add(tech, node, lateralValue(ctx, node));
+        add(tech, node, lateralValue(ctx, node, attacker.id));
     }
 
     // Entry moves: always while we hold little, otherwise only sometimes.
@@ -123,8 +125,9 @@ export function listMoves(ctx: SimContext, attacker: Nation, enemy: Nation): Mov
 }
 
 /** Choose one move: explore at random now and then, otherwise softmax over the scores. */
-export function chooseMove(ctx: SimContext, moves: Move[]): Move {
-  const { rng, cfg } = ctx;
+export function chooseMove(ctx: SimContext, moves: Move[], owner?: NationId): Move {
+  const { rng } = ctx;
+  const cfg = owner ? cfgFor(ctx, owner) : ctx.cfg;
   if (chance(rng, cfg.planner.explorationRate)) return pick(rng, moves);
   const index = softmaxIndex(
     rng,
@@ -136,7 +139,8 @@ export function chooseMove(ctx: SimContext, moves: Move[]): Move {
 
 /** The attacker acts: plan, then launch an attack packet toward the chosen machine. */
 export function launchAttack(ctx: SimContext, attacker: Nation): void {
-  const { state, rng, cfg, bus } = ctx;
+  const { state, rng, bus } = ctx;
+  const cfg = cfgFor(ctx, attacker.id);
   const P = cfg.planner;
   const { enemy, betrayal } = chooseTargetNation(ctx, attacker);
   const moves = listMoves(ctx, attacker, enemy);
@@ -146,7 +150,7 @@ export function launchAttack(ctx: SimContext, attacker: Nation): void {
     return;
   }
 
-  const move = chooseMove(ctx, moves);
+  const move = chooseMove(ctx, moves, attacker.id);
   let tech: TechKey = move.tech;
   const target = move.target;
 

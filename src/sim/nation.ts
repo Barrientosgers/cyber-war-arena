@@ -1,5 +1,6 @@
 // Creating nations and small helpers for reading and changing their state.
 
+import type { AgentParams } from './agents';
 import type { Config, NationDef } from './config';
 import { NATION_IDS } from './config';
 import { ATTACK_TECHS, FAVORITE_TECHS, TECH_KEYS } from './data/techniques';
@@ -20,22 +21,32 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-export function createNation(def: NationDef, cfg: Config, rng: Random): Nation {
+export function createNation(
+  def: NationDef,
+  cfg: Config,
+  rng: Random,
+  agent?: AgentParams,
+): Nation {
   const n = cfg.nation;
   return {
     id: def.id,
-    w: fromKeys(ATTACK_TECHS, (k) => n.startWeightOverrides[k] ?? n.startWeight),
+    w: fromKeys(
+      ATTACK_TECHS,
+      (k) => agent?.startW[k] ?? n.startWeightOverrides[k] ?? n.startWeight,
+    ),
     // Zero-day defense is always 0: nobody can prepare for the unknown.
-    def: fromKeys(TECH_KEYS, (k) => (k === 'zeroday' ? 0 : n.startDefense)),
+    def: fromKeys(TECH_KEYS, (k) => (k === 'zeroday' ? 0 : (agent?.startDef[k] ?? n.startDefense))),
     ver: fromKeys(TECH_KEYS, () => 1),
-    dw: fromKeys(DEFENSE_KEYS, () => n.startDefenseWeight),
-    docW: fromKeys(DOCTRINE_KEYS, () => n.startDoctrineWeight),
+    dw: fromKeys(DEFENSE_KEYS, (k) => agent?.startDw[k] ?? n.startDefenseWeight),
+    docW: fromKeys(DOCTRINE_KEYS, (k) => agent?.startDocW[k] ?? n.startDoctrineWeight),
     doc: 'blitz',
     wins: 0,
     held: fromKeys(NATION_IDS, () => []),
     path: fromKeys(NATION_IDS, () => []),
     anch: [],
-    bel: fromKeys(NATION_IDS, () => fromKeys(ATTACK_TECHS, () => n.startBelief)),
+    bel: fromKeys(NATION_IDS, () =>
+      fromKeys(ATTACK_TECHS, (k) => agent?.startBel[k] ?? n.startBelief),
+    ),
     obs: fromKeys(ATTACK_TECHS, () => 0),
     busy: false,
     cd: rng.next() * n.firstAttackDelayMax,

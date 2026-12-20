@@ -701,3 +701,11 @@ dialog.modal::backdrop {
   color: var(--soft);
   font-size: 13px;
 }
+
+.agent-tag {
+  color: #c4b5fd;
+  font-weight: 600;
+}
+.agent-tag:empty {
+  display: none;
+}

@@ -7,6 +7,7 @@
 // Saved data comes from outside our code (a browser can hold stale or edited data), so loading
 // checks its shape and quietly ignores anything unexpected instead of crashing.
 
+import type { AgentMode } from '../sim/agents';
 import type { GameState } from '../sim/types';
 
 export const SAVE_KEY = 'cyber-war-arena:save';
@@ -20,6 +21,8 @@ export interface Prefs {
   reducedEffects: boolean;
   /** Show MITRE ATT&CK IDs in captions, the replay and reports. */
   showMitre: boolean;
+  /** Rookie = start from zero; Veteran = start with experience from self-play training. */
+  agents: AgentMode;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -28,6 +31,7 @@ export const DEFAULT_PREFS: Prefs = {
   volume: 1,
   reducedEffects: false,
   showMitre: true,
+  agents: 'rookie',
 };
 
 export interface LoadedGame {
@@ -78,6 +82,7 @@ export function cleanPrefs(value: unknown): Prefs {
     reducedEffects:
       typeof v.reducedEffects === 'boolean' ? v.reducedEffects : DEFAULT_PREFS.reducedEffects,
     showMitre: typeof v.showMitre === 'boolean' ? v.showMitre : DEFAULT_PREFS.showMitre,
+    agents: v.agents === 'veteran' ? 'veteran' : 'rookie',
   };
 }
 

@@ -150,5 +150,7 @@ export interface SimContext {
   state: GameState;
   rng: Random;
   cfg: Config;
+  /** Veteran nations' own planner/defender numbers (see agents.ts). Rookies use `cfg`. */
+  agentCfg?: Partial<Record<NationId, Config>>;
   bus: EventBus;
 }

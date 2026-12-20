@@ -1,0 +1,98 @@
+{
+  "format": "cyber-war-arena-veteran",
+  "version": 1,
+  "training": {
+    "method": "evolution strategy (self-play)",
+    "population": 20,
+    "elites": 5,
+    "generations": 80,
+    "seasonsPerEvaluation": 60,
+    "initialSigma": 0.15,
+    "seed": 20260101,
+    "seconds": 748
+  },
+  "results": {
+    "validationWinRateVsRookies": 61.7,
+    "note": "win rate in percent, one Veteran against two Rookies, fixed validation seeds (random play is about 33)"
+  },
+  "params": {
+    "planner": {
+      "temperature": 0.055119233720639406,
+      "explorationRate": 0.01705298506573807,
+      "riskWeight": 0.4449923995746278,
+      "weightBonus": 0.46515572454684795,
+      "exfilValue": 6.409372802257168,
+      "ransomValue": 9.614755184152202,
+      "entryValue": 1.4214011131294393,
+      "evadeBase": 0.09085266996857395,
+      "evadePerBelief": 2.5360514661882774,
+      "persistBase": 0.07257512147049563,
+      "zeroDayOddsBelow": 0.528298377542259,
+      "zeroDayChance": 0.8117471064627219,
+      "targetLeaderBonus": 3.2325750771760333,
+      "targetSoftnessWeight": 0.01879043528111387
+    },
+    "defender": {
+      "emergencyThreat": 2.482068854357513,
+      "emergencyRotate": 3.4743383838194672,
+      "emergencySegment": 2.6245442229027427,
+      "emergencyBackup": 0.8855922862165757,
+      "emergencyHunt": 1.0882368972627925,
+      "calmPatch": 2.0384160727690994,
+      "calmHoneypot": 3.151783364459751
+    },
+    "startW": {
+      "phish": 1.4915693393276672,
+      "exploit": 1.614715425609349,
+      "spray": 1.2209927569278143,
+      "supply": 1.5260190315826643,
+      "creds": 2.614315053076653,
+      "pth": 2.5640791317002076,
+      "privesc": 2.153482278729975,
+      "evade": 0.5058214912814081,
+      "persist": 0.3845877903581226,
+      "exfil": 1.0759389576448795,
+      "ransom": 2.571264587990927
+    },
+    "startDw": {
+      "patch": 0.6565458059377979,
+      "hunt": 2.027010979619369,
+      "honeypot": 1.9676307538620477,
+      "segment": 0.7003687400977766,
+      "rotate": 1.4609131434096718,
+      "backup": 0.7452336277600258
+    },
+    "startDocW": {
+      "blitz": 1.6728879538463808,
+      "stealth": 0.5212603203491558,
+      "fortress": 0.6662071052960641,
+      "hunter": 2.754967484388456
+    },
+    "startDef": {
+      "phish": 0.3533993104553483,
+      "exploit": 0.36534620915405613,
+      "spray": 0.273934742255357,
+      "supply": 0.33565986277435905,
+      "creds": 0.29070965228952017,
+      "pth": 0.18905682992834538,
+      "privesc": 0.17814966332157653,
+      "evade": 0.06023493516575969,
+      "persist": 0.26024893185696807,
+      "exfil": 0.2310440397932097,
+      "ransom": 0.12342721727741358
+    },
+    "startBel": {
+      "phish": 0.30704365536416733,
+      "exploit": 0.49310159438890583,
+      "spray": 0.6939057213718064,
+      "supply": 0.13785971241442474,
+      "creds": 0.09186324684633695,
+      "pth": 0.17101041944821738,
+      "privesc": 0.07182759854682019,
+      "evade": 0.1476008643406566,
+      "persist": 0.16345802533907033,
+      "exfil": 0.4983433571596388,
+      "ransom": 0.7094453129514714
+    }
+  }
+}

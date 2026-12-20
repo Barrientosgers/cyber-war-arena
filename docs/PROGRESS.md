@@ -10,7 +10,7 @@
 - [x] Phase 5: Broadcast polish
 - [x] Phase 6: Phone and accessibility
 - [x] Phase 7: Reports, learning, stats, settings
-- [ ] Phase 8: Veteran agents
+- [x] Phase 8: Veteran agents
 - [ ] Phase 9: Ollama (stretch)
 - [ ] Phase 10: Launch
 
@@ -87,7 +87,6 @@
 
 - None yet.
 
-
 ## Phase 4 notes: UI panels
 
 - Built: intro overlay, scoreboard (momentum and under-attack bars, status chips, prediction buttons), caption bar, commentary (Rex and Dr. Lin), command channel, war rooms, season highlights, Hall of champions, legend, footer. Controls: Play/Pause, speed (0.5x to 8x), Sound toggle (state only), New season. Keys: Space, +/-, M, S.
@@ -101,7 +100,6 @@
 - Tests: 94 unit, 5 e2e (full season at 8x watched to the champion crowning).
 - Screenshots: `docs/media/phase4-*.png`.
 
-
 ## Phase 5 notes: broadcast polish
 
 - **Narration:** common events now have 3 phrasings each (picked with the narration's own dice, never the sim's). Wrong predictions get a Rex reaction too.
@@ -114,7 +112,6 @@
 - Highlights, commentary and the command channel are not saved; they refill as the war continues.
 - Tests: 106 unit, 11 e2e. Screenshots: `docs/media/phase5-*.png`.
 
-
 ## Phase 6 notes: phone and accessibility
 
 - **Lighthouse (mobile, production build, run with a one-off `npx lighthouse`, nothing added to package.json):** Performance 100, Accessibility 100, Best Practices 100, SEO 100. FCP 0.9 s, LCP 0.9 s, TBT 0 ms, CLS 0.002. This measures the intro screen (what a visitor loads).
@@ -125,7 +122,6 @@
 - **Layout fixes:** banner text shrinks to fit narrow stages (was clipped at 360 px); the scoreboard is always one row of three nations from 641 px up (it wrapped 2+1 at 768 px).
 - **Not done yet:** the "Reduced effects" toggle in Settings (Phase 7) will use the same switch as the system setting.
 - Tests: 109 unit, 21 e2e. Screenshots: `docs/media/phase6-{360,390,768,1280,1920}.png`.
-
 
 ## Phase 7 notes: reports, learning, stats, settings
 
@@ -141,3 +137,16 @@
 - **Bug found by tests:** `display:flex` on the header controls overrode `hidden`, so the controls stayed on the Learn page. Fixed with a global `[hidden]` rule.
 - Lighthouse (mobile) after this phase: 100 / 100 / 100 / 100. JavaScript 37.8 KB gzipped.
 - Tests: 126 unit, 29 e2e. Screenshots: `docs/media/phase7-*.png`.
+
+## Phase 8 notes: Veteran agents
+
+- **Method and numbers are in `docs/TRAINING.md`.** Evolution strategy with self-play; 64 genes; final model `public/models/veteran-agents.json` (run 3, 748 s of training, limit 30 min).
+- **Results:** held-out 300 matches 52.3% (+/-5.7), fresh 900 matches 56.8% (+/-3.2), Rookie control 28.7%, luck 33%.
+- **Decision (you chose):** the spec's 60% was not reachable (curve plateau about 55%), so the automated gate is **50%**, with the real numbers documented.
+- **Decision (you chose):** the Veteran also gets starting experience (`startDef`, `startBel`: 22 extra genes, about +4 points). No rules change.
+- **Decision (you chose):** all-Veteran matches average about 29 s (target 30-50 s) and one 191 s match appeared on one seed. Accepted and documented. Rookie mode unchanged (mean 35.1 s, all six checks pass).
+- **Code:** `src/sim/agents.ts` (parameters, bounds, `cfgFor`), per-nation config in `SimContext.agentCfg`, planner/defender read it, `Engine.setAgents` (applies at next season start), `src/storage/model.ts` (fetches the model only in Veteran mode), Settings "Agents" select, `?agents=veteran` in share links, a small tag in the header. Rookie behaviour is byte-identical (all earlier determinism tests unchanged).
+- **Failure mode:** if the model file cannot be loaded, the game falls back to Rookies and says so.
+- **Stats** mix Rookie and Veteran seasons (not separated).
+- **Not done:** spotlight / follow mode (stretch, ask first).
+- Tests: 143 unit, 33 e2e. `npm run check` passes. JavaScript 39.4 KB gzipped.
