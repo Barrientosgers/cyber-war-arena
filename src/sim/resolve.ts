@@ -109,7 +109,13 @@ export function resolveAttack(ctx: SimContext, packet: Packet): void {
     } else if (tech === 'evade') {
       const blinded = strongestDefense(Y);
       Y.def[blinded] *= R.evasionFactor;
-      bus.emit('evasion', { attacker: X.id, defender: Y.id, blinded, level: Y.def[blinded] });
+      bus.emit('evasion', {
+        attacker: X.id,
+        defender: Y.id,
+        target,
+        blinded,
+        level: Y.def[blinded],
+      });
     } else if (tech === 'persist') {
       const key = anchorKey(Y, target);
       if (!X.anch.includes(key)) X.anch.push(key);

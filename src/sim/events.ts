@@ -78,7 +78,13 @@ export interface EventMap {
   honeypotDeployed: { nation: NationId };
   honeypotTrap: { attacker: NationId; defender: NationId; tech: TechKey };
   ransomRestored: { attacker: NationId; defender: NationId };
-  evasion: { attacker: NationId; defender: NationId; blinded: TechKey; level: number };
+  evasion: {
+    attacker: NationId;
+    defender: NationId;
+    target: NodeId;
+    blinded: TechKey;
+    level: number;
+  };
   persistence: { attacker: NationId; defender: NationId; node: NodeId };
   huntStarted: { nation: NationId; target: NationId; node: NodeId };
   segmented: { nation: NationId };

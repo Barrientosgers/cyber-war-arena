@@ -10,9 +10,41 @@
     />
   </head>
   <body>
-    <header class="wrap">
-      <h1>Cyber War <b>Arena</b></h1>
+    <header class="hd wrap">
+      <div>
+        <h1>Cyber War <b>Arena</b></h1>
+        <p class="sub">
+          Three AI nations attack and defend each other's networks, learn from every battle and
+          build their own defenses.
+        </p>
+      </div>
+      <!-- Temporary controls for Phase 3; Phase 4 replaces them with the full header controls. -->
+      <div class="ctl">
+        <button id="play" type="button" aria-label="Pause">Pause</button>
+        <select id="speed" aria-label="Speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+          <option value="8">8×</option>
+        </select>
+      </div>
     </header>
+
+    <section class="wrap">
+      <div class="meta">
+        <span><b id="matchLabel">Season 1 · Match 1 of 7</b> · <span id="clock">00:00</span></span>
+      </div>
+      <div class="stage">
+        <canvas
+          id="stage"
+          aria-label="Map of three AI nations' networks with attacks flying between them"
+        ></canvas>
+        <canvas id="timeline" aria-label="Timeline of this match's events"></canvas>
+      </div>
+    </section>
+
+    <footer class="wrap foot">Everything is simulated. No real systems are attacked.</footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

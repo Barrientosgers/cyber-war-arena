@@ -14,5 +14,4 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npx playwright install --with-deps chromium
-      # Skipped until Phase 3 adds E2E tests (Playwright exits with an error if there are none).
-      - run: npx playwright test --pass-with-no-tests
+      - run: npx playwright test

@@ -5,7 +5,7 @@
 - [x] Phase 0: Project setup
 - [x] Phase 1: Simulation core (awaiting approval)
 - [x] Phase 2: Balance and determinism (option B approved and applied; awaiting phase approval)
-- [ ] Phase 3: Renderer
+- [x] Phase 3: Renderer (awaiting approval)
 - [ ] Phase 4: UI panels
 - [ ] Phase 5: Broadcast polish
 - [ ] Phase 6: Phone and accessibility
@@ -27,6 +27,17 @@
 - Slow motion, camera, particles, rings, banners and the timeline are renderer concerns (Phase 3). The sim holds the 6.5 s post-win "intermission" as a fixed sim-time period.
 - Sample log: `docs/media/sample-match-seed6.txt` (`npm run selfplay -- 6`).
 - Measured on 100 seeds, first match only (Phase 2 will do the real balance run): median 37.7 s, mean 47.2 s, p90 101 s, 2 of 100 matches > 300 s; wins split 32/33/33; exfil 94, ransomware only 4.
+
+## Phase 3 notes
+
+- `src/render/`: `layout.ts` (pure geometry, unit tested), `background.ts` (offscreen hex grid), `camera.ts` (zoom, shake, slow motion), `effects.ts` (particles capped at 400, rings, banners, glitch), `nations.ts` (hulls, links, traffic, machines, letter badges), `timeline.ts`, `replay.ts` (basic kill chain overlay; Skip button comes in Phase 5), `stage.ts` (listens to the event bus and draws everything).
+- The main loop (`main.ts`) gives the sim a whole number of fixed 1/60 s steps per frame: `budget += realDt * speed * camera.slow`. Slow motion and speed change how many steps run, never the step size.
+- Evasion events now carry the `target` node (renderer needs it to place the BLINDED ring). Zero-day visuals come from the `breach` event (tech = zeroday).
+- Temporary header controls (Pause/Play and Speed) so the stage can be driven; Phase 4 replaces them. `?seed=` and `?speed=` URL params work already (used by the screenshots and the smoke test).
+- Reduced effects flag exists (`stage.setReduced`) and follows `prefers-reduced-motion`; the full accessibility pass is Phase 6.
+- Bug found by the new E2E smoke test: `vite preview` ignored the `/cyber-war-arena/` base, so the built site 404'd its assets. Fixed in `vite.config.ts` (`isPreview`). Port 4173 on this Mac is used by an unrelated server, so Playwright's preview uses port 4399 and never reuses a running server.
+- Screenshots: `docs/media/phase3-compare-1280.png` and `phase3-compare-390.png` (prototype left, new build right; not the same random war, so states differ), plus full-page shots.
+- Known differences from the prototype: lower-third caption bar, intro overlay and all panels are Phase 4; letter badges (A/E/N) on machines and name tags are new.
 
 ## Phase 2: balance findings (2026-12-19)
 
