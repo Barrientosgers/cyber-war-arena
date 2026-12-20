@@ -145,6 +145,18 @@ export class Engine {
     this.runUntil(() => this.state.phase === 'playing', 60);
   }
 
+  /** Skip what is left of the intermission (the kill chain replay) and start the next match. */
+  skipIntermission(): void {
+    if (this.state.phase !== 'intermission') return;
+    this.runUntil(() => this.state.phase !== 'intermission', this.cfg.intermissionSeconds + 1);
+  }
+
+  /** Skip what is left of the season champion screen. */
+  skipChampion(): void {
+    if (this.state.phase !== 'champion') return;
+    this.runUntil(() => this.state.phase !== 'champion', this.cfg.championSeconds + 1);
+  }
+
   /** The viewer picks the match winner (only during the first seconds of a match). */
   predict(nation: NationId): boolean {
     return setPrediction(this.ctx, nation);

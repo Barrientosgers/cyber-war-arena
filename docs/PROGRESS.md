@@ -7,7 +7,7 @@
 - [x] Phase 2: Balance and determinism (option B approved and applied; awaiting phase approval)
 - [x] Phase 3: Renderer (awaiting approval)
 - [x] Phase 4: UI panels
-- [ ] Phase 5: Broadcast polish
+- [x] Phase 5: Broadcast polish
 - [ ] Phase 6: Phone and accessibility
 - [ ] Phase 7: Reports, learning, stats, settings
 - [ ] Phase 8: Veteran agents
@@ -100,3 +100,16 @@
 - Momentum = decaying score: breaches up, evictions down, relaxes toward 0.5.
 - Tests: 94 unit, 5 e2e (full season at 8x watched to the champion crowning).
 - Screenshots: `docs/media/phase4-*.png`.
+
+
+## Phase 5 notes: broadcast polish
+
+- **Narration:** common events now have 3 phrasings each (picked with the narration's own dice, never the sim's). Wrong predictions get a Rex reaction too.
+- **Sound** (`src/audio/sound.ts`): the prototype's tones, driven by bus events. `notesFor(event)` is a pure function (tested). Off by default; created on the first click (browsers require that). Rate-limited so 8x speed is not noise. Master volume exists in code; the slider is Phase 7 (Settings).
+- **Kill chain Skip:** a real button over the replay (`Engine.skipIntermission()`), plus `Engine.skipChampion()` for the champion screen.
+- **Champion screen:** shown over the stage during the champion phase, with a Continue button.
+- **Save/load** (`src/storage/save.ts`): localStorage key `cyber-war-arena:save` holds the full game state and preferences (speed, sound, volume). Saved at every match start, every 10 s while running, and when the tab is hidden or closed. Loading validates the shape and ignores anything unexpected. A reload shows "Welcome back" with a Continue button.
+- **Decision:** a link with `?seed=` is a fixed, repeatable run: it neither loads nor overwrites the viewer's saved season. "New season" replaces the save.
+- **Decision:** the save is written only at consistent points (not inside the `seasonWon` event, which fires halfway through the season rollover).
+- Highlights, commentary and the command channel are not saved; they refill as the war continues.
+- Tests: 106 unit, 11 e2e. Screenshots: `docs/media/phase5-*.png`.

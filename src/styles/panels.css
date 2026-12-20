@@ -268,3 +268,67 @@
   flex: none;
   color: var(--soft);
 }
+
+/* Skip button over the kill chain replay */
+.skip-replay {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 3;
+  background: rgba(15, 21, 28, 0.9);
+}
+.skip-replay[hidden] {
+  display: none;
+}
+
+/* Season champion screen (over the stage) */
+.champion-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 45%, rgba(7, 11, 16, 0.7), rgba(7, 11, 16, 0.96));
+}
+.champion-screen[hidden] {
+  display: none;
+}
+.champion-card {
+  border: 1px solid var(--champion, var(--line));
+  border-radius: 14px;
+  padding: 26px 34px;
+  background: rgba(15, 21, 28, 0.85);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--champion, #fff) 35%, transparent);
+  max-width: 420px;
+}
+.champion-card h2 {
+  font: 700 clamp(34px, 6vw, 56px) / 1.05 var(--disp);
+  margin: 4px 0 10px;
+}
+.champion-card p {
+  margin: 0 0 8px;
+  color: var(--soft);
+}
+.champion-kicker {
+  font: 600 13px var(--disp);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink) !important;
+}
+.champion-note {
+  font-size: 13px;
+  margin-bottom: 16px !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .champion-card {
+    animation: champion-in 0.5s ease-out;
+  }
+  @keyframes champion-in {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+  }
+}

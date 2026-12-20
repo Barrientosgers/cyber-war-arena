@@ -3,8 +3,7 @@
 //
 // Three kinds of output:
 //  - nation thoughts (command channel),
-//  - Rex / Dr. Lin commentary and the lower-third caption (one phrasing each for now; Phase 5 adds
-//    variety), and
+//  - Rex / Dr. Lin commentary (several phrasings for common events) and the lower-third caption, and
 //  - highlight lines for the season highlights list.
 // Chance rates for commentary use the narration's own random source, never the sim's, so changing
 // the words can never change who wins.
@@ -14,7 +13,7 @@ import { DOCTRINES } from '../sim/data/doctrines';
 import { NODES } from '../sim/data/network';
 import { TECHNIQUES } from '../sim/data/techniques';
 import type { EventOf, SimEvent, Thought } from '../sim/events';
-import { chance } from '../sim/rng';
+import { chance, pick } from '../sim/rng';
 import type { Random } from '../sim/rng';
 import type { NationId } from '../sim/types';
 
@@ -85,10 +84,12 @@ export function commandLine(e: SimEvent): { nation: NationId; text: string } | n
   return null;
 }
 
-/** Rex (play-by-play) and Dr. Lin (security analyst) react to events. */
+/** Rex (play-by-play) and Dr. Lin (security analyst) react to events.
+ *  Common events have several phrasings; the narration's own dice choose one, so the sim is never
+ *  affected. Dr. Lin teaches (explains the technique or defense); Rex hypes. */
 export function commentary(e: SimEvent, c: NarrationContext): CastLine[] {
-  const rex = (text: string): CastLine => ({ who: 'rex', text });
-  const lin = (text: string): CastLine => ({ who: 'lin', text });
+  const rex = (...options: string[]): CastLine => ({ who: 'rex', text: pick(c.rng, options) });
+  const lin = (...options: string[]): CastLine => ({ who: 'lin', text: pick(c.rng, options) });
   switch (e.type) {
     case 'matchStarted':
       if (e.season === 1 && e.match === 1) {
@@ -107,45 +108,80 @@ export function commentary(e: SimEvent, c: NarrationContext): CastLine[] {
         ? [
             lin(
               `A honeypot! ${name(e.attacker)} attacked a fake server, and ${name(e.defender)} just learned exactly how its ${TECHNIQUES[e.tech].name} works.`,
+              `Gotcha. That server was a decoy: nothing real on it, but every move ${name(e.attacker)} made is now study material for ${name(e.defender)}.`,
+              `Deception defense in action. ${name(e.attacker)} touched a honeypot, so ${name(e.defender)} now knows ${TECHNIQUES[e.tech].name} inside out.`,
             ),
           ]
         : [];
     case 'ransomRestored':
       return [
-        rex(`Ransomware DENIED! ${name(e.defender)} just restored from backups!`),
-        lin('This is why backups matter: ransomware only works if you cannot restore.'),
+        rex(
+          `Ransomware DENIED! ${name(e.defender)} just restored from backups!`,
+          `${name(e.attacker)} locked the vault, and ${name(e.defender)} simply unlocked it again. Backups to the rescue!`,
+          `No ransom for ${name(e.attacker)} today! ${name(e.defender)} had its backups ready!`,
+        ),
+        lin(
+          'This is why backups matter: ransomware only works if you cannot restore.',
+          'Offline backups turn a catastrophe into an inconvenience. Ransomware loses its leverage.',
+          'Notice the timing: the backup was taken before the attack. A backup made after encryption would be worthless.',
+        ),
       ];
     case 'breach': {
       const attacker = name(e.attacker);
       const defender = name(e.defender);
       if (e.tech === 'zeroday') {
         return [
-          rex(`A ZERO-DAY! Nobody saw that coming, not even ${defender}!`),
+          rex(
+            `A ZERO-DAY! Nobody saw that coming, not even ${defender}!`,
+            `${attacker} just burned a zero-day! There was no defense for this one!`,
+            `Unpatched, unknown, unstoppable: ${attacker} breaks into ${defender} with a ZERO-DAY!`,
+          ),
           lin(
             'Zero-days are rare and precious. Once used and spotted, they are patched, so nations save them for big moments.',
+            'A zero-day exploits a flaw the vendor does not know about yet, so no patch exists. That is why defenders cannot simply block it.',
+            'Attackers hoard zero-days. Using one reveals it, which is why it only appears when everything else has failed.',
           ),
         ];
       }
       if (e.target === 'dc') {
         return [
-          rex(`THE DOMAIN CONTROLLER! ${attacker} has the keys to ${defender}'s kingdom!`),
+          rex(
+            `THE DOMAIN CONTROLLER! ${attacker} has the keys to ${defender}'s kingdom!`,
+            `${attacker} is inside ${defender}'s domain controller! This is getting serious!`,
+            `The heart of ${defender}'s network has fallen to ${attacker}!`,
+          ),
           lin(
             'With the domain controller, an attacker can sign in as almost anyone. The crown jewels are one step away.',
+            'The domain controller decides who is allowed in. Control it and every door opens.',
+            'This is why defenders watch their domain controller above everything else: from here, attackers move freely.',
           ),
         ];
       }
       if (e.target === 'db') {
         return [
-          rex(`${attacker} is in the vault! Exfiltrate or ransomware? Can ${defender} stop it?!`),
+          rex(
+            `${attacker} is in the vault! Exfiltrate or ransomware? Can ${defender} stop it?!`,
+            `The crown jewels are exposed! ${attacker} is one move from winning!`,
+            `${attacker} stands at the vault door of ${defender}! What happens next?!`,
+          ),
         ];
       }
       if (chance(c.rng, 0.3)) {
-        const who = chance(c.rng, 0.5) ? 'rex' : 'lin';
+        const attackerWho = chance(c.rng, 0.5) ? 'rex' : 'lin';
         const tech = TECHNIQUES[e.tech];
+        const machine = NODES[e.target].name;
         const text = chance(c.rng, 0.5)
-          ? `${attacker} lands ${tech.name} on ${defender}'s ${NODES[e.target].name}!`
-          : `That's ${tech.name}: ${tech.how}.`;
-        return [{ who, text }];
+          ? pick(c.rng, [
+              `${attacker} lands ${tech.name} on ${defender}'s ${machine}!`,
+              `${tech.name} works! ${attacker} is now inside ${defender}'s ${machine}.`,
+              `${defender}'s ${machine} falls to ${attacker}'s ${tech.name}!`,
+            ])
+          : pick(c.rng, [
+              `That's ${tech.name}: ${tech.how}.`,
+              `What you just saw was ${tech.name}: ${tech.how}.`,
+              `${tech.name} in plain words: ${tech.how}.`,
+            ]);
+        return [{ who: attackerWho, text }];
       }
       return [];
     }
@@ -156,12 +192,21 @@ export function commentary(e: SimEvent, c: NarrationContext): CastLine[] {
     }
     case 'evicted':
       if (e.by === 'detection' && chance(c.rng, 0.4)) {
+        const defender = name(e.defender);
+        const attacker = name(e.attacker);
+        const machine = NODES[e.node].name;
         return [
-          rex(
-            e.anchorSaved
-              ? `${name(e.defender)} kicked ${name(e.attacker)} out, but persistence brought them right back!`
-              : `${name(e.defender)} spotted ${name(e.attacker)} and threw them out of the ${NODES[e.node].name}!`,
-          ),
+          e.anchorSaved
+            ? rex(
+                `${defender} kicked ${attacker} out, but persistence brought them right back!`,
+                `${attacker} was thrown out of the ${machine}, but the backdoor keeps them in the game!`,
+                `Evicted! And yet ${attacker} planted persistence earlier, so the fight continues!`,
+              )
+            : rex(
+                `${defender} spotted ${attacker} and threw them out of the ${machine}!`,
+                `${attacker} loses the ${machine}! ${defender} caught the intruder!`,
+                `Out you go! ${defender} just reclaimed its ${machine} from ${attacker}!`,
+              ),
         ];
       }
       return [];
@@ -170,6 +215,8 @@ export function commentary(e: SimEvent, c: NarrationContext): CastLine[] {
         ? [
             lin(
               `Threat intel sharing: ${name(e.from)} caught ${TECHNIQUES[e.tech].name} and warned its ally ${name(e.to)}, who hardened too.`,
+              `Allies talk to each other: ${name(e.from)} shared what it saw of ${TECHNIQUES[e.tech].name}, so ${name(e.to)} is protected as well.`,
+              `One nation's alarm becomes two nations' defense. ${name(e.to)} just got stronger against ${TECHNIQUES[e.tech].name}.`,
             ),
           ]
         : [];
@@ -178,40 +225,80 @@ export function commentary(e: SimEvent, c: NarrationContext): CastLine[] {
         ? [
             lin(
               'Rotating credentials makes stolen passwords and hashes worthless. It is disruptive, but it works.',
+              'A password reset across the whole network: every stolen credential just expired.',
+              'Attackers who got in with stolen logins are locked out the moment those logins change.',
             ),
           ]
         : [];
     case 'newVersion':
       return [
-        rex(`WHAT?! ${name(e.attacker)} just invented ${TECHNIQUES[e.tech].name} v${e.version}!`),
+        rex(
+          `WHAT?! ${name(e.attacker)} just invented ${TECHNIQUES[e.tech].name} v${e.version}!`,
+          `A new weapon! ${name(e.attacker)} upgraded ${TECHNIQUES[e.tech].name} to v${e.version}!`,
+          `${name(e.attacker)} evolves! ${TECHNIQUES[e.tech].name} v${e.version} is on the battlefield!`,
+        ),
       ];
     case 'allianceFormed':
       return [
         lin(
           'An alliance! Allies share threat intelligence: when one catches an attack, the other hardens against it too.',
+          'Two nations join forces against the leader. Sharing intelligence makes both harder to hit.',
+          'Alliances are fragile in this game: they last only while the leader is a common enemy.',
         ),
       ];
     case 'betrayal':
       return [
-        rex(`BETRAYAL! ${name(e.betrayer)} just stabbed ${name(e.victim)} in the back!`),
+        rex(
+          `BETRAYAL! ${name(e.betrayer)} just stabbed ${name(e.victim)} in the back!`,
+          `Trust is a vulnerability! ${name(e.betrayer)} turns on its ally ${name(e.victim)}!`,
+          `${name(e.victim)} never saw it coming: ${name(e.betrayer)} breaks the alliance with an attack!`,
+        ),
         lin(
           'An insider threat: a trusted partner who knows your defenses. One of the hardest attacks to stop.',
+          'This is the insider threat. Someone you trusted already knows where you are weak.',
+          'Zero trust exists for a reason: being on the inside of the alliance is not the same as being safe.',
         ),
       ];
     case 'matchWon':
       return [
-        rex(`IT'S OVER! ${name(e.winner)} takes ${name(e.loser)}'s crown jewels!`),
+        rex(
+          `IT'S OVER! ${name(e.winner)} takes ${name(e.loser)}'s crown jewels!`,
+          `${name(e.winner)} WINS! ${name(e.loser)}'s crown jewels are gone!`,
+          `And that's the match! ${name(e.winner)} beats ${name(e.loser)}!`,
+        ),
         lin(
           `Watch the kill chain replay: ${e.steps.length} steps. ${name(e.loser)} could have stopped everything at step one.`,
+          `The replay shows the whole path: ${e.steps.length} steps. Breaking any one of them would have saved ${name(e.loser)}.`,
+          `${e.steps.length} steps from first click to crown jewels. This is what a kill chain looks like.`,
         ),
       ];
     case 'predictionResolved':
-      return e.correct ? [rex(`And you called it! Your prediction streak is ${e.streak}.`)] : [];
+      return e.correct
+        ? [
+            rex(
+              `And you called it! Your prediction streak is ${e.streak}.`,
+              `Nailed it! That's ${e.streak} correct in a row.`,
+              `You saw it coming! Streak: ${e.streak}.`,
+            ),
+          ]
+        : [
+            rex(
+              `Not this time! You picked ${name(e.pick)}, but ${name(e.winner)} took it.`,
+              `So close! ${name(e.winner)} won, not ${name(e.pick)}. Your streak resets.`,
+              `${name(e.winner)} upset your pick of ${name(e.pick)}! Try again next match.`,
+            ),
+          ];
     case 'seasonWon':
       return [
-        rex(`${name(e.champion)} are your Season ${e.season} champions!`),
+        rex(
+          `${name(e.champion)} are your Season ${e.season} champions!`,
+          `Season ${e.season} belongs to ${name(e.champion)}! What a run!`,
+          `The trophy goes to ${name(e.champion)}! Season ${e.season} is in the books!`,
+        ),
         lin(
           'Next season they all keep what they learned. Veterans fight smarter, and the arms race gets fiercer.',
+          'Nothing is forgotten between seasons: every defense and every weapon carries over.',
+          'Notice how the champion won: learning from each attack matters more than any single lucky breach.',
         ),
       ];
     default:

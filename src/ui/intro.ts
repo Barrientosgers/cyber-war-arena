@@ -3,10 +3,17 @@
 export class Intro {
   private readonly root: HTMLElement;
 
-  constructor(stage: HTMLElement, onStart: () => void) {
+  constructor(stage: HTMLElement, onStart: () => void, resumeLabel: string | null = null) {
     this.root = document.createElement('div');
     this.root.className = 'intro';
-    this.root.innerHTML = `<div>
+    this.root.innerHTML = resumeLabel
+      ? `<div>
+      <h2>Welcome back.</h2>
+      <p>Your war is saved: ${resumeLabel}. The nations remember everything they learned.</p>
+      <button type="button" class="go">Continue the war</button>
+      <p class="tip">Want a fresh start? Use New season in the header.</p>
+    </div>`
+      : `<div>
       <h2>Three AI nations.<br>One network war.</h2>
       <p>They start knowing nothing. Every attack teaches them something. Watch them hack, defend, ally, betray and invent new weapons. All simulated: no real system is touched.</p>
       <button type="button" class="go">Start the war</button>

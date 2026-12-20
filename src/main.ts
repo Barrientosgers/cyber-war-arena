@@ -15,11 +15,14 @@ import './styles/layout.css';
 import './styles/panels.css';
 import './styles/phone.css';
 
+import { Sound } from './audio/sound';
 import { Stage } from './render/stage';
 import { Engine } from './sim/engine';
 import type { EventType } from './sim/events';
 import { Rng } from './sim/rng';
+import { clearGame, loadGame, loadPrefs, saveGame } from './storage/save';
 import { Champions } from './ui/champions';
+import { ChampionScreen } from './ui/championScreen';
 import { CommandChannel } from './ui/commandChannel';
 import { Commentary } from './ui/commentary';
 import { Controls, SPEEDS } from './ui/controls';
@@ -27,6 +30,7 @@ import { byId } from './ui/dom';
 import { Highlights } from './ui/highlights';
 import { Intro } from './ui/intro';
 import { renderLegend } from './ui/legend';
+import { ReplaySkip } from './ui/replaySkip';
 import { Scoreboard } from './ui/scoreboard';
 import { WarRooms } from './ui/warRooms';
 
@@ -44,15 +48,24 @@ const COMPANION_EVENTS = new Set<EventType>([
   'predictionResolved',
 ]);
 
+/** How often (real seconds) a running game is saved, besides saving at every match start. */
+const AUTOSAVE_SECONDS = 10;
+
 const randomSeed = (): number => Math.floor(Math.random() * 2 ** 31);
 
 async function boot(): Promise<void> {
   const params = new URLSearchParams(location.search);
-  let seed = Number(params.get('seed')) || randomSeed();
-  let speed = SPEEDS.includes(Number(params.get('speed'))) ? Number(params.get('speed')) : 1;
+  // A shared link with ?seed= is a fixed, repeatable run: it neither loads nor overwrites the
+  // viewer's own saved season.
+  const fixedSeed = params.has('seed');
+  const saved = fixedSeed ? null : loadGame();
+  const prefs = saved?.prefs ?? loadPrefs();
+  let seed = Number(params.get('seed')) || saved?.state.seed || randomSeed();
+  let speed = SPEEDS.includes(Number(params.get('speed')))
+    ? Number(params.get('speed'))
+    : prefs.speed;
   let running = false;
   let started = false;
-  let sound = false; // the sound engine arrives in Phase 5; the toggle and its state are ready
 
   // Canvas text needs the fonts to be loaded before the first frame.
   try {
@@ -66,7 +79,9 @@ async function boot(): Promise<void> {
     // Fonts are cosmetic: carry on with fallbacks.
   }
 
-  const engine = new Engine({ seed });
+  const engine = saved ? new Engine({ state: saved.state }) : new Engine({ seed });
+  const sound = new Sound(engine);
+  sound.setVolume(prefs.volume);
   const stage = new Stage(byId('stage'), byId('timeline'), engine);
   stage.setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -92,6 +107,21 @@ async function boot(): Promise<void> {
     },
   );
   renderLegend(byId('legend'));
+  const championScreen = new ChampionScreen(byId('stageBox'), engine, () => engine.skipChampion());
+  const replaySkip = new ReplaySkip(byId('stageBox'), () => engine.skipIntermission());
+
+  /** Save the game and the viewer's preferences (not for fixed-seed links, or before the start). */
+  const persist = (): void => {
+    if (fixedSeed || !started) return;
+    saveGame(engine.state, { speed, sound: sound.enabled, volume: prefs.volume });
+  };
+  engine.bus.onAny((event) => {
+    if (event.type === 'matchStarted') persist();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) persist();
+  });
+  window.addEventListener('pagehide', persist);
 
   const refreshPanels = (): void => {
     scoreboard.update();
@@ -106,7 +136,15 @@ async function boot(): Promise<void> {
     scoreboard.setStarted(true);
     intro.hide();
     controls.setRunning(true);
-    engine.begin();
+    // The browser only allows sound after a click, so a saved "sound on" is applied here.
+    if (prefs.sound) {
+      sound.setEnabled(true);
+      controls.setSound(true);
+    }
+    // A restored game is already part-way through a match: only announce a match that is starting.
+    if (!saved || engine.state.phase === 'playing') engine.begin();
+    const champion = engine.state.champions[0];
+    if (saved && engine.state.phase === 'champion' && champion) championScreen.show(champion);
     refreshPanels();
   };
 
@@ -119,14 +157,18 @@ async function boot(): Promise<void> {
     setSpeed: (value) => {
       speed = value;
       controls.setSpeed(value);
+      persist();
     },
     toggleSound: () => {
-      sound = !sound;
-      controls.setSound(sound);
+      sound.setEnabled(!sound.enabled);
+      controls.setSound(sound.enabled);
+      persist();
     },
     newSeason: () => {
       seed = randomSeed();
+      if (!fixedSeed) clearGame();
       engine.reset(seed);
+      championScreen.hide();
       stage.reset();
       commentary.reset();
       commandChannel.reset();
@@ -157,9 +199,12 @@ async function boot(): Promise<void> {
     },
   });
   controls.setSpeed(speed);
-  controls.setSound(sound);
+  controls.setSound(false);
   controls.setRunning(false);
-  const intro = new Intro(byId('stageBox'), startWar);
+  const resumeLabel = saved
+    ? `Season ${saved.state.season} · Match ${saved.state.match} of ${engine.cfg.seasonLength}`
+    : null;
+  const intro = new Intro(byId('stageBox'), startWar, resumeLabel);
   refreshPanels();
 
   // ---- Main loop --------------------------------------------------------------------------------
@@ -167,6 +212,7 @@ async function boot(): Promise<void> {
   let budget = 0;
   let last = performance.now();
   let refreshTimer = 0;
+  let saveTimer = 0;
 
   function frame(now: number): void {
     const real = Math.min(MAX_FRAME_SECONDS, (now - last) / 1000);
@@ -187,6 +233,14 @@ async function boot(): Promise<void> {
     stage.advance(simSeconds);
     scoreboard.momentum.decay(simSeconds);
     stage.draw(now / 1000);
+    replaySkip.sync(started && stage.replaying);
+    championScreen.sync(engine.state.phase);
+
+    saveTimer += running ? real : 0;
+    if (saveTimer > AUTOSAVE_SECONDS) {
+      saveTimer = 0;
+      persist();
+    }
 
     refreshTimer += real;
     if (refreshTimer > PANEL_REFRESH_SECONDS) {

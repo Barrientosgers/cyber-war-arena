@@ -50,6 +50,13 @@ export class Stage {
     return this.layout;
   }
 
+  /** True while the kill chain replay is on screen (the page shows a Skip button then). */
+  get replaying(): boolean {
+    const { state, cfg } = this.engine;
+    if (state.phase !== 'intermission' || state.lastResult === null) return false;
+    return replayVisible(cfg.intermissionSeconds - state.phaseTimer);
+  }
+
   /** Forget all visual state (used when a new game starts). */
   reset(): void {
     this.effects.clear();
