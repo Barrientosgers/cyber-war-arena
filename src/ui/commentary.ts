@@ -53,6 +53,12 @@ export class Commentary {
     this.reset();
   }
 
+  /** Add one line of commentary from outside the event stream (the optional local AI narrator). */
+  say(line: CastLine): void {
+    this.lines = [line, ...this.lines].slice(0, MAX_LINES);
+    this.renderLines();
+  }
+
   reset(): void {
     this.lines = [];
     this.renderLines();

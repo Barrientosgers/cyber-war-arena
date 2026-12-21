@@ -3,6 +3,7 @@
 import { commandLine } from '../narration/templates';
 import { nationDef } from '../sim/config';
 import type { Engine } from '../sim/engine';
+import type { NationId } from '../sim/types';
 import { esc } from './dom';
 
 const MAX_LINES = 6;
@@ -17,13 +18,15 @@ export class CommandChannel {
     engine.bus.onAny((event) => {
       const line = commandLine(event);
       if (!line) return;
-      const def = nationDef(line.nation);
-      this.lines = [{ color: def.color, name: def.name, text: line.text }, ...this.lines].slice(
-        0,
-        MAX_LINES,
-      );
-      this.render();
+      this.add(line.nation, line.text);
     });
+    this.render();
+  }
+
+  /** Add one line (also used for the optional local AI narrator's doctrine speeches). */
+  add(nation: NationId, text: string): void {
+    const def = nationDef(nation);
+    this.lines = [{ color: def.color, name: def.name, text }, ...this.lines].slice(0, MAX_LINES);
     this.render();
   }
 

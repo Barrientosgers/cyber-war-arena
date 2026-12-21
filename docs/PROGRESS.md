@@ -11,7 +11,7 @@
 - [x] Phase 6: Phone and accessibility
 - [x] Phase 7: Reports, learning, stats, settings
 - [x] Phase 8: Veteran agents
-- [ ] Phase 9: Ollama (stretch)
+- [x] Phase 9: Ollama (stretch)
 - [ ] Phase 10: Launch
 
 ## Decisions
@@ -150,3 +150,16 @@
 - **Stats** mix Rookie and Veteran seasons (not separated).
 - **Not done:** spotlight / follow mode (stretch, ask first).
 - Tests: 143 unit, 33 e2e. `npm run check` passes. JavaScript 39.4 KB gzipped.
+
+
+## Phase 9 notes: optional local AI narrator (Ollama)
+
+- **What it does** (`src/narration/ollama.ts`): when switched on, `llama3.2:3b` writes each nation's one-sentence doctrine speech at match start (added to the command channel) and a two-sentence recap after a match (shown by Rex). Everything else stays template-based. It only receives events and returns text, so it cannot affect the simulation (tested: same seed, same winner with it on or off).
+- **Local only, off by default:** the Settings switch is hidden unless the page is served from `localhost` / `127.0.0.1`, so it never runs on GitHub Pages. The choice is saved with the other preferences.
+- **Safety and speed:** 4 s timeout per request; any failure keeps the template text; text arriving after the next match started is dropped; one request at a time; output is stripped of tags, markdown and control characters, capped (speech 200 chars, recap 320), and shown as plain escaped text.
+- **Found while testing for real:** on a cold model the first requests timed out at 4 s (loading takes about 4 s). Fixed with a quiet warm-up request when the narrator is switched on (the only request allowed to take longer, 40 s). After that each text takes about 1 s on this Mac.
+- **Found by a unit test:** a quote in the middle of model output confused the sentence splitter. Double quotes are now removed everywhere.
+- **Checkbox checks Ollama first:** it tells you if Ollama cannot be reached (and mentions `OLLAMA_ORIGINS`) or if the model is missing (`ollama pull llama3.2:3b`).
+- **`OLLAMA_ORIGINS`:** I checked the real Ollama here: it allows `localhost` and `127.0.0.1` origins by default and refuses others (403), so it is only needed for other addresses. Documented in the README.
+- **Not changed:** no new dependencies. Model name is a constant (`OLLAMA_MODEL`); no model picker.
+- Tests: 16 new unit tests (sanitizer, prompts, timeout, narrator behaviour) and 6 new e2e tests with a fake Ollama server; see the totals in the commit message.

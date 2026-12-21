@@ -18,6 +18,7 @@ import './styles/phone.css';
 import { Sound } from './audio/sound';
 import { allVeterans } from './sim/agents';
 import type { AgentMode, VeteranModel } from './sim/agents';
+import { checkOllama, isLocalHost, OllamaNarrator } from './narration/ollama';
 import { Stage } from './render/stage';
 import { Engine } from './sim/engine';
 import type { EventType } from './sim/events';
@@ -141,6 +142,16 @@ async function boot(): Promise<void> {
     new Rng(seed ^ 0x9e3779b9),
   );
   const commandChannel = new CommandChannel(byId('cmd'), engine);
+  // Optional local AI narrator: only offered when the page is served from this computer. It only
+  // adds text (never touches the simulation) and does nothing if Ollama is unreachable.
+  const ollamaOffered = isLocalHost(location.hostname);
+  let ollamaOn = ollamaOffered && prefs.ollama;
+  const narrator = new OllamaNarrator({
+    speech: (nation, text) => commandChannel.add(nation, text),
+    recap: (text) => commentary.say({ who: 'rex', text }),
+  });
+  narrator.enabled = ollamaOn;
+  engine.bus.onAny((event) => narrator.handle(event));
   const recorder = new MatchRecorder(engine);
   const stats = loadStats();
   engine.bus.onAny((event) => {
@@ -210,6 +221,7 @@ async function boot(): Promise<void> {
       reducedEffects,
       showMitre,
       agents: agentMode,
+      ollama: ollamaOn,
     });
   };
   /** Statistics are saved at the end of each match (not for fixed-seed links). */
@@ -284,6 +296,7 @@ async function boot(): Promise<void> {
     reducedEffects,
     showMitre,
     agents: agentMode,
+    ollama: ollamaOn,
   });
   const settings = new SettingsDialog({
     applySeed: (value) => startSeason(value),
@@ -319,6 +332,17 @@ async function boot(): Promise<void> {
       // Same seed, different agents: a handy way to compare Rookies and Veterans.
       startSeason(engine.state.seed);
       updateAgentTag();
+      persist();
+      return null;
+    },
+    ollamaOffered,
+    setOllama: async (on) => {
+      if (on) {
+        const problem = await checkOllama();
+        if (problem) return problem;
+      }
+      ollamaOn = on;
+      narrator.enabled = on;
       persist();
       return null;
     },

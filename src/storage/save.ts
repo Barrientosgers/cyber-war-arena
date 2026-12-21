@@ -23,6 +23,8 @@ export interface Prefs {
   showMitre: boolean;
   /** Rookie = start from zero; Veteran = start with experience from self-play training. */
   agents: AgentMode;
+  /** Optional local AI narrator (Ollama). Off unless the viewer turns it on. */
+  ollama: boolean;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -32,6 +34,7 @@ export const DEFAULT_PREFS: Prefs = {
   reducedEffects: false,
   showMitre: true,
   agents: 'rookie',
+  ollama: false,
 };
 
 export interface LoadedGame {
@@ -83,6 +86,7 @@ export function cleanPrefs(value: unknown): Prefs {
       typeof v.reducedEffects === 'boolean' ? v.reducedEffects : DEFAULT_PREFS.reducedEffects,
     showMitre: typeof v.showMitre === 'boolean' ? v.showMitre : DEFAULT_PREFS.showMitre,
     agents: v.agents === 'veteran' ? 'veteran' : 'rookie',
+    ollama: v.ollama === true,
   };
 }
 

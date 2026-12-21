@@ -13,6 +13,7 @@ export interface SettingsValues {
   reducedEffects: boolean;
   showMitre: boolean;
   agents: AgentMode;
+  ollama: boolean;
 }
 
 export interface SettingsHandlers {
@@ -24,6 +25,10 @@ export interface SettingsHandlers {
   setShowMitre(on: boolean): void;
   /** Switch Rookie / Veteran agents and start a new season. Resolves to an error message, or null. */
   setAgentMode(mode: AgentMode): Promise<string | null>;
+  /** Turn the local AI narrator on or off. Resolves to an error message, or null. */
+  setOllama(on: boolean): Promise<string | null>;
+  /** Is the local AI narrator offered here? (Only when the page is served from this computer.) */
+  ollamaOffered: boolean;
   /** The link for "Copy link to this season". */
   shareLink(): string;
   resetEverything(): void;
@@ -50,6 +55,7 @@ export class SettingsDialog {
   private readonly mitre: HTMLInputElement;
   private readonly link: HTMLInputElement;
   private readonly agents: HTMLSelectElement;
+  private readonly ollama: HTMLInputElement;
   private readonly reset: HTMLButtonElement;
   private resetTimer: number | undefined;
 
@@ -92,6 +98,10 @@ export class SettingsDialog {
           <label class="check"><input id="setReduced" type="checkbox" /> Reduced effects (no shake, zoom or glitch; fewer particles)</label>
           <label class="check"><input id="setMitre" type="checkbox" /> Show MITRE ATT&amp;CK IDs in captions, the replay and reports</label>
         </div>
+        <div class="field" id="ollamaField" hidden>
+          <label class="check"><input id="setOllama" type="checkbox" /> Local AI narrator (Ollama)</label>
+          <p class="hint">Only for people running this game on their own computer. A small local model writes each nation's doctrine speech and a two-sentence recap. Nothing leaves your computer, the game never waits for it, and it never changes who wins. Setup is in the README.</p>
+        </div>
         <div class="field">
           <span class="label">Share this season</span>
           <div class="row">
@@ -119,6 +129,8 @@ export class SettingsDialog {
     this.mitre = q('#setMitre');
     this.link = q('#setLink');
     this.agents = q('#setAgents');
+    this.ollama = q('#setOllama');
+    q<HTMLElement>('#ollamaField').hidden = !handlers.ollamaOffered;
     this.reset = q('#resetAll');
 
     q<HTMLButtonElement>('.close').addEventListener('click', () => this.dialog.close());
@@ -130,6 +142,7 @@ export class SettingsDialog {
       if (event.key === 'Enter') this.applySeed();
     });
     this.agents.addEventListener('change', () => void this.changeAgents());
+    this.ollama.addEventListener('change', () => void this.changeOllama());
     this.speed.addEventListener('change', () => handlers.setSpeed(Number(this.speed.value)));
     this.volume.addEventListener('input', () =>
       handlers.setVolume(Number(this.volume.value) / 100),
@@ -155,6 +168,7 @@ export class SettingsDialog {
   sync(values: SettingsValues): void {
     this.seed.value = String(values.seed);
     this.agents.value = values.agents;
+    this.ollama.checked = values.ollama;
     this.speed.value = String(values.speed);
     this.volume.value = String(Math.round(values.volume * 100));
     this.reduced.checked = values.reducedEffects;
@@ -164,6 +178,20 @@ export class SettingsDialog {
 
   private setStatus(text: string): void {
     this.status.textContent = text;
+  }
+
+  private async changeOllama(): Promise<void> {
+    const on = this.ollama.checked;
+    this.setStatus(on ? 'Looking for Ollama...' : 'Local AI narrator is off.');
+    this.ollama.disabled = true;
+    const error = await this.handlers.setOllama(on);
+    this.ollama.disabled = false;
+    if (error) {
+      this.ollama.checked = false;
+      this.setStatus(error);
+    } else if (on) {
+      this.setStatus('Local AI narrator is on. It starts with the next match.');
+    }
   }
 
   private async changeAgents(): Promise<void> {
