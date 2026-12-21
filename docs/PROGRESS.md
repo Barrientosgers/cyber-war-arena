@@ -165,7 +165,7 @@
 
 ## Phase 10 notes: launch
 
-- **Deploy:** `.github/workflows/deploy.yml` builds (`npm run check` first) and publishes `dist/` to GitHub Pages. It runs when a `v*` tag is pushed, or by hand (Actions, "Deploy to GitHub Pages", Run workflow). Pages was switched to "GitHub Actions" mode with `gh api` (repo setting on your public repo). Live at https://barrientosgers.github.io/cyber-war-arena/ .
+- **Deploy:** `.github/workflows/deploy.yml` builds (`npm run check` first) and publishes `dist/` to GitHub Pages. It runs on every push to `main`, or by hand (Actions, "Deploy to GitHub Pages", Run workflow). It first ran on the `v1.0.0` tag and GitHub refused: the `github-pages` environment only allows the `main` branch to deploy, so the trigger was changed to `main`. Pages was switched to "GitHub Actions" mode with `gh api` (repo setting on your public repo). Live at https://barrientosgers.github.io/cyber-war-arena/ .
 - **Docs:** `README.md` (recruiter skim plus engineer read, per B13), `docs/ARCHITECTURE.md` (Mermaid diagram and a tour of each part), `docs/TRAINING.md`, `docs/PORTFOLIO.md` (résumé bullet, site blurb, LinkedIn draft, 60-second explanation, 5 interview questions). The LinkedIn link in the README credits is a placeholder for you to fill.
 - **GIF:** `docs/media/demo.gif` (640x320, about 3 MB, 16 s, about 10 fps), recorded by `training/record-gif.ts`. It copies the stage canvas each frame and writes the GIF with a small encoder in that file (median-cut palette, transparent deltas, LZW), so no dependency was added. First attempt used screenshots and got 2.2 fps; copying the canvas directly gave a smooth GIF.
 - **Social preview:** `public/og-image.png` (1200x630) and Open Graph / Twitter tags in `index.html`.
