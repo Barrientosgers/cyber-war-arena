@@ -12,7 +12,7 @@
 - [x] Phase 7: Reports, learning, stats, settings
 - [x] Phase 8: Veteran agents
 - [x] Phase 9: Ollama (stretch)
-- [ ] Phase 10: Launch
+- [x] Phase 10: Launch
 
 ## Decisions
 
@@ -151,7 +151,6 @@
 - **Not done:** spotlight / follow mode (stretch, ask first).
 - Tests: 143 unit, 33 e2e. `npm run check` passes. JavaScript 39.4 KB gzipped.
 
-
 ## Phase 9 notes: optional local AI narrator (Ollama)
 
 - **What it does** (`src/narration/ollama.ts`): when switched on, `llama3.2:3b` writes each nation's one-sentence doctrine speech at match start (added to the command channel) and a two-sentence recap after a match (shown by Rex). Everything else stays template-based. It only receives events and returns text, so it cannot affect the simulation (tested: same seed, same winner with it on or off).
@@ -163,3 +162,12 @@
 - **`OLLAMA_ORIGINS`:** I checked the real Ollama here: it allows `localhost` and `127.0.0.1` origins by default and refuses others (403), so it is only needed for other addresses. Documented in the README.
 - **Not changed:** no new dependencies. Model name is a constant (`OLLAMA_MODEL`); no model picker.
 - Tests: 16 new unit tests (sanitizer, prompts, timeout, narrator behaviour) and 6 new e2e tests with a fake Ollama server; see the totals in the commit message.
+
+## Phase 10 notes: launch
+
+- **Deploy:** `.github/workflows/deploy.yml` builds (`npm run check` first) and publishes `dist/` to GitHub Pages. It runs when a `v*` tag is pushed, or by hand (Actions, "Deploy to GitHub Pages", Run workflow). Pages was switched to "GitHub Actions" mode with `gh api` (repo setting on your public repo). Live at https://barrientosgers.github.io/cyber-war-arena/ .
+- **Docs:** `README.md` (recruiter skim plus engineer read, per B13), `docs/ARCHITECTURE.md` (Mermaid diagram and a tour of each part), `docs/TRAINING.md`, `docs/PORTFOLIO.md` (résumé bullet, site blurb, LinkedIn draft, 60-second explanation, 5 interview questions). The LinkedIn link in the README credits is a placeholder for you to fill.
+- **GIF:** `docs/media/demo.gif` (640x320, about 3 MB, 16 s, about 10 fps), recorded by `training/record-gif.ts`. It copies the stage canvas each frame and writes the GIF with a small encoder in that file (median-cut palette, transparent deltas, LZW), so no dependency was added. First attempt used screenshots and got 2.2 fps; copying the canvas directly gave a smooth GIF.
+- **Social preview:** `public/og-image.png` (1200x630) and Open Graph / Twitter tags in `index.html`.
+- **Final checks (on this machine):** `npm run check` passes (159 unit tests); 39 browser tests pass; Lighthouse mobile 100 / 100 / 100 / 100 (FCP 0.9 s, LCP 0.9 s, TBT 10 ms, CLS 0); JavaScript 41.3 KB gzipped; Rookie balance: all six checks pass (mean 35.1 s, longest 132 s); Veteran evaluation 52.3% (gate 50%); all-Veteran balance: only the 30 s average fails (29.2 s), as accepted in Phase 8.
+- **Not done (stretch):** spotlight / follow mode.
