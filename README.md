@@ -106,7 +106,7 @@ This is a game and a teaching tool. All attacks are abstract moves in a simulati
 
 ## Credits
 
-The v0 prototype was built with Claude; the production version was built with Claude Code. Design, direction and review by **Gerson Barrientos** ([GitHub](https://github.com/Barrientosgers) · [Portfolio](https://barrientosgers.github.io/) · LinkedIn: _add your link here_).
+The v0 prototype was built with Claude; the production version was built with Claude Code. Design, direction and review by **Gerson Barrientos** ([GitHub](https://github.com/Barrientosgers) · [Portfolio](https://barrientosgers.github.io/) · [LinkedIn](https://www.linkedin.com/in/gersonbarrientos/)).
 
 MITRE ATT&CK® is a registered trademark of The MITRE Corporation; this project is not affiliated with or endorsed by MITRE. The original single-file prototype is kept in [`prototype/`](prototype/).
 

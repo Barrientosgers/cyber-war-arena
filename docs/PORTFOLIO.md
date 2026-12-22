@@ -14,20 +14,29 @@ Cyber War Arena is a browser game where three AI nations attack and defend simul
 
 ## LinkedIn post draft
 
-> I built a game where three AIs fight a cyber war, and I used it to learn how attacks and defenses really fit together.
+> I built a war between three AIs. No real computers were harmed.
 >
-> Aurora, Ember and Nyx each have a small network to defend and a rival's crown jewels to steal. Every move is one of 12 real MITRE ATT&CK techniques, and after each match you can read a report that explains what happened and how a defender would have stopped it. When one nation pulls ahead, the other two team up against it, and sometimes betray each other.
+> Meet Aurora, Ember and Nyx. Each one guards a tiny network and wants the others' crown jewels. Every move they make is one of 12 real MITRE ATT&CK techniques, like phishing, password spraying and ransomware, and the Learn page explains how a defender stops each one.
 >
-> The part I enjoyed most was the engineering. The simulation is seeded, so the same seed always plays the same war, which made it easy to test and to train. I trained a second set of agents by self-play, and they win about 57% of matches against two untrained ones (luck would be 33%). The spec I was following asked for 60%. They did not get there, so I wrote down the real number instead.
+> I never scripted the drama. I only wrote one rule: when a nation pulls ahead, the other two can team up against it. Then they started betraying each other, and it is oddly gripping to watch.
 >
-> It is free to play in the browser, and everything in it is simulated.
+> Things I enjoyed building:
+>
+> - Same seed, same war, every time. That made it testable.
+> - A second set of AIs trained by playing themselves thousands of times. They win 57% of matches against two untrained ones (luck would give 33%).
+> - The spec I followed asked for 60%. They did not get there, so I wrote down the real number.
+> - A Follow button: pick a nation and the camera sticks with it.
+>
+> It is free, runs in your browser, works on a phone, and everything in it is simulated.
 >
 > Play it: https://barrientosgers.github.io/cyber-war-arena/
 > Code: https://github.com/Barrientosgers/cyber-war-arena
 >
-> I built it with Claude Code, and I reviewed and approved every phase.
+> Built with Claude Code. I approved every phase before it shipped.
+>
+> #cybersecurity #MITREATTACK #TypeScript #buildinpublic
 
-(Add a screenshot or the GIF from `docs/media/demo.gif`. Read it once out loud before posting, and change anything that does not sound like you.)
+(Attach `docs/media/demo.gif`, or a few screenshots from the live site. Read it once out loud before posting and change anything that does not sound like you.)
 
 ## 60-second interview explanation
 
