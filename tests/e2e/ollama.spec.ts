@@ -118,7 +118,8 @@ test.describe('Optional local AI narrator (Ollama)', () => {
     await page.goto('./?speed=8');
     await page.getByRole('button', { name: 'Settings' }).click();
     const dialog = page.getByRole('dialog', { name: 'Settings' });
-    await dialog.getByLabel('Local AI narrator (Ollama)').check();
+    // click(), not check(): on an error the game unchecks the box again right away.
+    await dialog.getByLabel('Local AI narrator (Ollama)').click();
     await expect(dialog.getByRole('status')).toContainText('OLLAMA_ORIGINS');
     await expect(dialog.getByLabel('Local AI narrator (Ollama)')).not.toBeChecked();
   });
@@ -128,7 +129,7 @@ test.describe('Optional local AI narrator (Ollama)', () => {
     await page.goto('./?speed=8');
     await page.getByRole('button', { name: 'Settings' }).click();
     const dialog = page.getByRole('dialog', { name: 'Settings' });
-    await dialog.getByLabel('Local AI narrator (Ollama)').check();
+    await dialog.getByLabel('Local AI narrator (Ollama)').click();
     await expect(dialog.getByRole('status')).toContainText('ollama pull llama3.2:3b');
   });
 

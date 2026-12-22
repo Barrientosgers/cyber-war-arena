@@ -53,11 +53,14 @@ test.describe('Rookie and Veteran agents', () => {
     await page.getByRole('button', { name: 'Settings' }).click();
     const dialog = page.getByRole('dialog', { name: 'Settings' });
     await dialog.getByLabel('Agents').selectOption('veteran');
-    await expect(dialog.getByRole('status')).toContainText('Veteran agents', { timeout: 10_000 });
+    // Wait for the FINISHED message. The first message ("Loading the Veteran agents...") also
+    // contains "Veteran agents", and reloading before the switch is saved would lose the choice.
+    await expect(dialog.getByRole('status')).toContainText('New season started with Veteran', {
+      timeout: 10_000,
+    });
     await page.keyboard.press('Escape');
     await page.reload();
-    // The tag appears after the model file has loaded, which can be slow on a busy CI runner.
-    await expect(page.locator('#agentTag')).toHaveText('Veteran agents', { timeout: 15_000 });
+    await expect(page.locator('#agentTag')).toHaveText('Veteran agents');
   });
 
   test('if the model file is missing the game falls back to Rookies and says so', async ({
