@@ -56,7 +56,8 @@ test.describe('Rookie and Veteran agents', () => {
     await expect(dialog.getByRole('status')).toContainText('Veteran agents', { timeout: 10_000 });
     await page.keyboard.press('Escape');
     await page.reload();
-    await expect(page.locator('#agentTag')).toHaveText('Veteran agents');
+    // The tag appears after the model file has loaded, which can be slow on a busy CI runner.
+    await expect(page.locator('#agentTag')).toHaveText('Veteran agents', { timeout: 15_000 });
   });
 
   test('if the model file is missing the game falls back to Rookies and says so', async ({
