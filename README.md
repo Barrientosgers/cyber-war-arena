@@ -14,6 +14,7 @@ Free, static, runs in your browser. Everything is simulated: no real systems are
 - **Real techniques.** Each move is one of 12 [MITRE ATT&CK](https://attack.mitre.org/) techniques. The Learn page explains each in plain English and how defenders stop it.
 - **They learn live.** Nations remember what worked and what got caught, harden against what hurt them, and choose a new doctrine every match. The command channel shows what they are thinking.
 - **Alliances and betrayal.** When one nation pulls ahead, the other two team up against it, share intel, and sometimes stab each other in the back.
+- **Follow one nation.** Press _Follow_ on a scoreboard card and the camera favors that nation's attacks and defenses, a "FOLLOWING" frame marks it on the map, and the command channel shows only its thoughts.
 - **A broadcast, not a dashboard.** Commentators (Rex and Dr. Lin), a kill chain replay after every match, an after-action report you can export, predictions you can make, and optional sound.
 
 ## How the AI works
@@ -56,14 +57,14 @@ No neural networks and no black boxes: small, readable models you can inspect in
 
 ## Tech stack and architecture
 
-TypeScript (strict), Vite, Canvas 2D, plain DOM and CSS, Vitest, Playwright, ESLint and Prettier. **No UI framework and no runtime dependencies** (about 41 KB of JavaScript gzipped). Fonts are self-hosted. The simulation, rendering, UI, narration, sound and storage are separate layers connected by a typed event bus; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the diagram and a tour of each part.
+TypeScript (strict), Vite, Canvas 2D, plain DOM and CSS, Vitest, Playwright, ESLint and Prettier. **No UI framework and no runtime dependencies** (about 42 KB of JavaScript gzipped). Fonts are self-hosted. The simulation, rendering, UI, narration, sound and storage are separate layers connected by a typed event bus; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the diagram and a tour of each part.
 
 ## Engineering highlights
 
 - **Deterministic, seeded simulation.** Same seed, same war, always: tested by comparing full event logs, and by checking that saving, loading and continuing gives the same result as never stopping. Share a season with `?seed=1234`.
 - **Fixed time step.** The sim advances in 1/60 s steps; speed controls only change how many steps run per frame, so 0.5× and 8× play the same war.
 - **Sim/render separation with an event bus.** The sim has no DOM and no `Math.random`, so it also runs headless: one match takes about 1 ms.
-- **Headless testing and training.** 159 unit tests, 39 end-to-end tests on the production build, a balance test that plays 43 seasons and enforces published targets (average match 30 to 50 s, no nation over 45% of wins, both win types occur), and an evolution-strategy trainer. Balance numbers were changed only after measuring the cause (see [docs/PROGRESS.md](docs/PROGRESS.md)).
+- **Headless testing and training.** 167 unit tests, 41 end-to-end tests on the production build, a balance test that plays 43 seasons and enforces published targets (average match 30 to 50 s, no nation over 45% of wins, both win types occur), and an evolution-strategy trainer. Balance numbers were changed only after measuring the cause (see [docs/PROGRESS.md](docs/PROGRESS.md)).
 - **Performance.** Lighthouse on mobile: 100 / 100 / 100 / 100 (Performance, Accessibility, Best Practices, SEO). 60 fps while a war runs; particles capped; the background grid drawn once and cached; the stage idles when nothing is happening.
 - **Accessibility.** Keyboard control with visible focus, a text description of the canvas for screen readers (rate-limited so it does not chatter), a "reduced effects" mode that also follows the system setting, never color alone (letter badges), axe checks in CI, 44 px touch targets, no sideways scrolling from 360 px up.
 - **Honest numbers.** The project spec asked for Veterans to win 60%; they plateau near 55%, so the test gate is 50% and the real result is documented, not rounded up.

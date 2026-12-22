@@ -22,6 +22,7 @@ import { checkOllama, isLocalHost, OllamaNarrator } from './narration/ollama';
 import { Stage } from './render/stage';
 import { Engine } from './sim/engine';
 import type { EventType } from './sim/events';
+import type { NationId } from './sim/types';
 import { Rng } from './sim/rng';
 import { loadVeteranModel } from './storage/model';
 import { clearGame, loadGame, loadPrefs, saveGame } from './storage/save';
@@ -199,7 +200,16 @@ async function boot(): Promise<void> {
       engine.predict(id);
       scoreboard.update();
     },
+    (id) => setFollowing(following === id ? null : id),
   );
+  /** Spotlight mode: follow one nation (camera and command channel focus on it). Not saved. */
+  let following: NationId | null = null;
+  function setFollowing(id: NationId | null): void {
+    following = id;
+    stage.spotlight = id;
+    commandChannel.setFollowing(id);
+    scoreboard.setFollowing(id);
+  }
   renderLegend(byId('legend'));
   const championScreen = new ChampionScreen(byId('stageBox'), engine, () => engine.skipChampion());
   const replaySkip = new ReplaySkip(

@@ -8,6 +8,7 @@ import type { Engine } from '../sim/engine';
 import type { SimEvent } from '../sim/events';
 import { createBackground } from './background';
 import { Camera } from './camera';
+import { FOLLOW_ZOOM, focusSpot, involvesNation } from './spotlight';
 import { Effects } from './effects';
 import { Layout, curvePoint } from './layout';
 import type { Point } from './layout';
@@ -68,6 +69,9 @@ export class Stage {
   /** Show MITRE IDs in the replay overlay. */
   showMitre = true;
 
+  /** The nation being followed (spotlight mode), or null for the whole war. */
+  spotlight: NationId | null = null;
+
   /** Reduced effects: no shake, zoom or glitch, fewer particles, slower scan line. */
   setReduced(reduced: boolean): void {
     this.camera.reduced = reduced;
@@ -115,6 +119,12 @@ export class Stage {
     return this.layout.nodePos(nation, node);
   }
 
+  /** Big-event zoom, but while following a nation only its own events may pull the camera. */
+  private zoomFor(e: SimEvent, point: Point, scale: number): void {
+    if (this.spotlight && !involvesNation(e, this.spotlight)) return;
+    this.camera.zoomTo(point, scale);
+  }
+
   private onEvent(e: SimEvent): void {
     const name = (id: NationId): string => nationDef(id).name;
     const color = (id: NationId): string => nationDef(id).color;
@@ -147,21 +157,21 @@ export class Stage {
         this.camera.kick(e.target === 'dc' ? 9 : 3);
         this.timeline.add(e.time, color(e.attacker), e.target === 'dc');
         if (e.tech === 'zeroday') {
-          this.camera.zoomTo(p, 1.4);
+          this.zoomFor(e, p, 1.4);
           fx.banner(
             'ZERO-DAY',
             `${name(e.attacker)} used an unknown weakness against ${name(e.defender)}`,
             RED,
           );
         } else if (e.target === 'dc') {
-          this.camera.zoomTo(p, 1.45);
+          this.zoomFor(e, p, 1.45);
           fx.banner(
             'DOMAIN CONTROLLER BREACHED',
             `${name(e.attacker)} holds the keys to ${name(e.defender)}'s kingdom`,
             color(e.attacker),
           );
         } else if (e.target === 'db') {
-          this.camera.zoomTo(p, 1.35);
+          this.zoomFor(e, p, 1.35);
           fx.banner(
             'VAULT REACHED',
             `${name(e.attacker)} is inside ${name(e.defender)}'s crown jewels`,
@@ -252,7 +262,7 @@ export class Stage {
         fx.burst(p.x, p.y, color(e.winner), 100);
         this.camera.kick(14);
         this.camera.slowMotion(0.35);
-        this.camera.zoomTo(p, 1.35);
+        this.zoomFor(e, p, 1.35);
         this.timeline.add(e.time, color(e.winner), true);
         fx.banner(
           e.how === 'ransom' ? 'RANSOMWARE DEPLOYED' : 'CROWN JEWELS STOLEN',
@@ -271,6 +281,11 @@ export class Stage {
         break;
       default:
         break;
+    }
+    // Spotlight: a gentle zoom toward whatever the followed nation is doing or suffering.
+    if (this.spotlight && involvesNation(e, this.spotlight)) {
+      const spot = focusSpot(e);
+      if (spot) this.camera.zoomTo(this.pos(spot.nation, spot.node), FOLLOW_ZOOM);
     }
   }
 
@@ -301,6 +316,7 @@ export class Stage {
     this.drawAlliance(seconds);
 
     this.nations.draw(ctx, state, layout, this.effects, this.dpr, seconds);
+    this.drawSpotlightMark(seconds);
     this.drawPackets();
     this.effects.drawWorld(ctx);
     ctx.restore();
@@ -315,6 +331,33 @@ export class Stage {
     if (!replaying) this.effects.drawBanner(ctx, W, H);
 
     this.timeline.draw(this.timelineCtx, this.timelineCanvas.clientWidth || W, state.clock);
+  }
+
+  /** A "FOLLOWING" frame around the followed nation's name tag (not color alone: it has words). */
+  private drawSpotlightMark(t: number): void {
+    if (!this.spotlight) return;
+    const { ctx, layout } = this;
+    const def = nationDef(this.spotlight);
+    const label = layout.labelPos(this.spotlight);
+    const doctrine =
+      DOCTRINES[this.engine.state.nations.find((n) => n.id === def.id)?.doc ?? 'blitz'];
+    const text = `${def.letter} · ${def.name.toUpperCase()} · ${doctrine.name}`;
+    ctx.save();
+    ctx.font = '600 13px "Chakra Petch", sans-serif';
+    const width = ctx.measureText(text).width;
+    const left = label.align === 'center' ? label.x - width / 2 : label.x;
+    ctx.strokeStyle = def.color;
+    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4);
+    ctx.beginPath();
+    ctx.roundRect(left - 8, label.y - 16, width + 16, 24, 6);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = def.color;
+    ctx.font = '600 10px Inter, sans-serif';
+    ctx.textAlign = label.align === 'center' ? 'center' : 'left';
+    ctx.fillText('FOLLOWING', label.align === 'center' ? label.x : left, label.y + 22);
+    ctx.restore();
   }
 
   /** Desktop: rotating radar sweep, three rings and the "INTERNET" hub in the middle. */

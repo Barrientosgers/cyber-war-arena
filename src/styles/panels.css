@@ -709,3 +709,35 @@ dialog.modal::backdrop {
 .agent-tag:empty {
   display: none;
 }
+
+/* Spotlight / follow mode */
+.follow {
+  min-height: 44px;
+  width: 100%;
+  margin-top: 8px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font:
+    600 13px Inter,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.follow:hover {
+  border-color: var(--mute);
+}
+.follow.on {
+  background: var(--ink);
+  color: #070b10;
+  border-color: var(--ink);
+}
+.tm.followed {
+  box-shadow: 0 0 0 1px var(--ink) inset;
+}
+.follow-note {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  color: var(--mute);
+}

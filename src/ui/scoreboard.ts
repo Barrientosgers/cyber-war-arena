@@ -22,6 +22,8 @@ interface CardRefs {
   momentum: HTMLElement;
   danger: HTMLElement;
   pick: HTMLButtonElement;
+  follow: HTMLButtonElement;
+  card: HTMLElement;
 }
 
 /** Momentum: recent breaches raise it, recent evictions and blocked attacks lower it. */
@@ -75,6 +77,7 @@ export class Scoreboard {
     private readonly labels: { match: HTMLElement; clock: HTMLElement; prediction: HTMLElement },
     private readonly engine: Engine,
     onPick: (id: NationId) => void,
+    onFollow: (id: NationId) => void,
   ) {
     this.momentum = new Momentum(engine);
     this.root.innerHTML = '';
@@ -93,10 +96,17 @@ export class Scoreboard {
         <div class="dbar mbar" role="presentation"><div data-momentum style="background:${def.color}"></div></div>
         <div class="ts">Under attack</div>
         <div class="dbar" role="presentation"><div data-danger></div></div>
-        <button type="button" class="pick" hidden>Pick to win</button>`;
+        <button type="button" class="pick" hidden>Pick to win</button>
+        <button type="button" class="follow" aria-pressed="false">Follow</button>`;
       const pick = card.querySelector<HTMLButtonElement>('.pick') as HTMLButtonElement;
       pick.setAttribute('aria-label', `Pick ${def.name} to win this match`);
       pick.addEventListener('click', () => onPick(def.id));
+      const follow = card.querySelector<HTMLButtonElement>('.follow') as HTMLButtonElement;
+      follow.setAttribute(
+        'aria-label',
+        `Follow ${def.name}: the camera and command channel focus on it`,
+      );
+      follow.addEventListener('click', () => onFollow(def.id));
       this.root.append(card);
       this.cards.set(def.id, {
         wins: card.querySelector('[data-wins]') as HTMLElement,
@@ -104,7 +114,27 @@ export class Scoreboard {
         momentum: card.querySelector('[data-momentum]') as HTMLElement,
         danger: card.querySelector('[data-danger]') as HTMLElement,
         pick,
+        follow,
+        card,
       });
+    }
+  }
+
+  /** Show which nation is being followed (spotlight mode), or none. */
+  setFollowing(id: NationId | null): void {
+    for (const [nationId, refs] of this.cards) {
+      const on = nationId === id;
+      refs.follow.setAttribute('aria-pressed', String(on));
+      refs.follow.textContent = on ? 'Following' : 'Follow';
+      refs.follow.classList.toggle('on', on);
+      refs.card.classList.toggle('followed', on);
+      const name = nationDef(nationId).name;
+      refs.follow.setAttribute(
+        'aria-label',
+        on
+          ? `Stop following ${name}`
+          : `Follow ${name}: the camera and command channel focus on it`,
+      );
     }
   }
 

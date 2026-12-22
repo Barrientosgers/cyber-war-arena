@@ -4,9 +4,9 @@ Everything here uses numbers I measured. If you re-run the project and a number 
 
 ## Résumé bullet (one line)
 
-- Built Cyber War Arena, a deterministic multi-agent cyber-war simulation in TypeScript (Canvas, no UI framework, 41 KB JS gzipped) with opponent-modeling AI nations and evolution-strategy self-play training (trained agents win 56.8% of matches vs. 33% by chance); 159 unit and 39 end-to-end tests, Lighthouse 100/100/100/100, deployed free on GitHub Pages.
+- Built Cyber War Arena, a deterministic multi-agent cyber-war simulation in TypeScript (Canvas, no UI framework, 42 KB JS gzipped) with opponent-modeling AI nations and evolution-strategy self-play training (trained agents win 56.8% of matches vs. 33% by chance); 167 unit and 41 end-to-end tests, Lighthouse 100/100/100/100, deployed free on GitHub Pages.
 
-Shorter version: _Built a seeded, fully testable multi-agent security simulation (TypeScript, Canvas) with self-play-trained AI agents; 198 automated tests, Lighthouse 100 across the board, live on GitHub Pages._
+Shorter version: _Built a seeded, fully testable multi-agent security simulation (TypeScript, Canvas) with self-play-trained AI agents; 208 automated tests, Lighthouse 100 across the board, live on GitHub Pages._
 
 ## Portfolio site description (3 sentences)
 
@@ -39,7 +39,7 @@ Cyber War Arena is a browser game where three AI nations attack and defend simul
 
 **The hardest bug.** After I ported the prototype, matches averaged over two minutes instead of 35 seconds, and I could not tell if my port was wrong or the original design was. I ran the prototype's own code headless with the same seeds: it had the same problem, 130 seconds against my 122. So the cause was the design: defenders learned faster than attackers could break in. I tested each rule in isolation and found two numbers that mattered (how often a defender acts and how fast learned defenses fade), and fixed the balance across four different seed sets.
 
-**What I would do next.** A spotlight mode that follows one nation, per-technique "what the defender saw" views for teaching, and training in a setting where the alliances against the leader are part of what the agents learn, since that is why they stall near 55%.
+**What I would do next.** Per-technique "what the defender saw" views for teaching, and training in a setting where the alliances against the leader are part of what the agents learn, since that is why they stall near 55%.
 
 ## Five likely interview questions
 
@@ -56,4 +56,4 @@ Each nation keeps a belief (0 to 1) of how well each rival defends against each 
 An evolution strategy: mutate a list of 64 starting settings, play every variant on the same seeds against two untrained nations, move toward the best quarter, repeat for 80 generations. Training and testing use different seeds. The result on 900 fresh matches was 56.8% (plus or minus 3.2) against a 33% baseline, with an untrained control at 28.7%. I also report what did not work: the spec's 60% target was not reached, and Veterans make matches a little shorter. I documented both instead of hiding them.
 
 **5. What did you do about accessibility and performance?**
-A canvas is invisible to screen readers, so the stage has a live text description (updated only when it changes, so it does not chatter). Everything works by keyboard, there is a reduced-effects mode that also follows the system setting, nations are never told apart by color alone (letter badges), axe runs in the tests, and touch targets are at least 44 px. For performance I cache the background grid, cap particles at 400, and idle the stage when nothing is happening. Lighthouse on mobile scores 100 in all four categories, and the whole app is about 41 KB of gzipped JavaScript.
+A canvas is invisible to screen readers, so the stage has a live text description (updated only when it changes, so it does not chatter). Everything works by keyboard, there is a reduced-effects mode that also follows the system setting, nations are never told apart by color alone (letter badges), axe runs in the tests, and touch targets are at least 44 px. For performance I cache the background grid, cap particles at 400, and idle the stage when nothing is happening. Lighthouse on mobile scores 100 in all four categories, and the whole app is about 42 KB of gzipped JavaScript.
