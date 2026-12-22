@@ -54,7 +54,7 @@ flowchart LR
 
 ### `src/render/`: the canvas stage
 
-Draws the three territories, machines, packets, rings, shields, particles, the camera (zoom, shake, slow motion) and the kill chain replay. It subscribes to bus events to _start_ effects and reads game state to _draw_. It never changes state. Layout is pure geometry, unit-tested for desktop and phone.
+Draws the three territories, machines, packets, rings, shields, particles, the camera (zoom, shake, slow motion) and the kill chain replay. It subscribes to bus events to _start_ effects and reads game state to _draw_. It never changes state. Spotlight mode (`spotlight.ts`) is pure helpers that decide which events involve the followed nation and where the camera should look. Layout is pure geometry, unit-tested for desktop and phone.
 
 ### `src/ui/`: the DOM panels
 
